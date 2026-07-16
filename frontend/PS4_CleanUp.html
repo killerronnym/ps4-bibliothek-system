@@ -1141,8 +1141,7 @@
     // Absolute Windows-Pfade (z.B. E:\...) -> Server liefert via '/Laufwerk:/...' aus
     const combined = folderPath.replace(/\\/g, '/') + '/' + (relPath || '').replace(/\\/g, '/');
     if (/^[A-Za-z]:\//.test(combined)) {
-      const parts = combined.split('/');
-      return '/' + parts.map(p => encodeURIComponent(p)).join('/');
+      return '/api/local-image?path=' + encodeURIComponent(combined);
     }
     const folderParts = folderPath.split(/[\\/]/).map(part => encodeURIComponent(part));
     const fileParts = (relPath||'').split(/[\\/]/).map(part => encodeURIComponent(part));

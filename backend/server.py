@@ -1,13 +1,25 @@
 import json
 import os
 import sys
-
 import shutil
 import threading
 import subprocess
-from http.server import SimpleHTTPRequestHandler, HTTPServer
 import re
 from ftplib import FTP
+import ftplib
+import io
+import mimetypes
+import socket
+import struct
+import base64
+import urllib.request
+import sqlite3
+import tempfile
+import time
+from urllib.parse import urlparse, parse_qs, unquote, quote
+from http.server import SimpleHTTPRequestHandler, HTTPServer
+from http.server import ThreadingHTTPServer
+
 
 PORT = 8000
 # MANAGER_DIR = PS4 Bibliothek System-Ordner (= Elternordner von 'backend')
@@ -79,7 +91,6 @@ def parse_sfo(data):
     try:
         if data[:4] != b'\x00PSF':
             return {}
-        import struct
         key_table_start, value_table_start, num_entries = struct.unpack('<III', data[8:20])
         entries = []
         for i in range(num_entries):
@@ -107,7 +118,6 @@ def parse_sfo(data):
         return {}
 
 def scan_media_ftp(ftp, base_dir, allowed_exts, max_time=5):
-    import time
     start_time = time.time()
     results = []
     try:
@@ -256,44 +266,25 @@ def resolve_save_meta(cusa_id, ftp_conn=None):
                         if not isinstance(files_arr, list): files_arr = [files_arr]
                         for f_item in files_arr:
                             if f_item["name"].lower().endswith(('.jpg', '.png', '.jpeg', '.webp')):
-                                local_cover = f"../{folder['folder']}/{f_item.get('relPath', f_item['name'])}".replace('\\', '/')
+                                abs_cover_path = os.path.join(folder['folder'], f_item.get('relPath', f_item['name']))
+                                if len(abs_cover_path) > 1 and abs_cover_path[1] == ':':
+                                    local_cover = "/" + abs_cover_path.replace('\\', '/')
+                                else:
+                                    local_cover = "../" + abs_cover_path.replace('\\', '/')
                                 break
                         break
     except:
         pass
 
-    # If we have an FTP connection, try to get the real PS4 appmeta (param.sfo + icon0.png)
-    if ftp_conn:
-        try:
-            # Get real PS4 icon first (always guaranteed to be square icon0.png)
-            icon_path = f"/user/appmeta/{cusa_id}/icon0.png"
-            local_icon_name = f"{cusa_id}.png"
-            local_icon_path = os.path.join(CACHE_DIR, local_icon_name)
-            try:
-                with open(local_icon_path, "wb") as f:
-                    ftp_conn.retrbinary(f"RETR {icon_path}", f.write)
-                local_cover = f"../PS4 Bibliothek System/cache/{local_icon_name}"
-            except:
-                pass
-                
-            # Get real name from param.sfo
-            try:
-                sfo_path = f"/system_data/priv/appmeta/{cusa_id}/param.sfo"
-                sfo_data = []
-                ftp_conn.retrbinary(f"RETR {sfo_path}", sfo_data.append)
-                sfo_bytes = b"".join(sfo_data)
-                sfo_meta = parse_sfo(sfo_bytes)
-                game_name = sfo_meta.get("TITLE")
-                if game_name:
-                    local_name = game_name
-            except:
-                pass
-        except:
-            pass
+    # Disabled: The PS4 GoldHEN FTP Server often hangs indefinitely when requesting SIZE or RETR
+    # on non-existent appmeta files, which freezes the entire backend.
+    # if ftp_conn:
+    #     try:
+    #         pass
+    #     except:
+    #         pass
 
     # Automatischer Bildabruf (Bing) wurde entfernt
-            pass
-
     # Final fallback for name
     if local_name == "Unbekannt":
         local_name = cusa_id
@@ -368,7 +359,6 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=ROOT_DIR, **kwargs)
 
     def do_GET(self):
-        from urllib.parse import urlparse, parse_qs, unquote, quote
         parsed = urlparse(self.path)
         params = parse_qs(parsed.query)
         # No API Key validation required for local network
@@ -382,6 +372,17 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
                 file_path = test_path.replace('/', os.sep)
                 if os.path.exists(file_path) and os.path.isfile(file_path):
                     self.serve_file_with_range(file_path)
+                    return
+
+        if self.path.startswith('/api/local-image'):
+            target_path = unquote(params.get('path', [''])[0])
+            if target_path:
+                file_path = target_path.replace('/', os.sep)
+                if os.path.exists(file_path) and os.path.isfile(file_path):
+                    self.serve_file_with_range(file_path)
+                    return
+                else:
+                    self.send_error_response(404, "File not found")
                     return
 
         if self.path == '/api/get-prefs':
@@ -424,7 +425,6 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
                 for folder in db.get('folders', []):
                     for file in folder.get('files', []):
                         if file.get('isPkg'):
-                            import re
                             title_id = ""
                             id_match = re.search(r"(CUSA|SLES|SLUS|SCUS|SLPM|NPEB|NPUB)[-_]?\d{5}", file.get('name', ''), re.IGNORECASE)
                             if id_match:
@@ -463,7 +463,6 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
                 b64_str = path_str[4:]
                 if b64_str.endswith(".pkg"):
                     b64_str = b64_str[:-4]
-                import base64
                 try:
                     rel_path = base64.b64decode(b64_str).decode('utf-8')
                 except Exception:
@@ -480,7 +479,6 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
             else:
                 self.send_error_response(404, "File not found")
         elif self.path.startswith('/api/status'):
-            import socket
             
             # Get local IP
             local_ip = "127.0.0.1"
@@ -495,7 +493,6 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
             remote_url = ""
             log_path = os.path.join(ROOT_DIR, "PS4 Bibliothek System", "backend", "cloudflared.log")
             if os.path.exists(log_path):
-                import re
                 try:
                     with open(log_path, "r", encoding="utf-8-sig") as f:
                         content = f.read()
@@ -511,7 +508,6 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
                 "remote_url": remote_url
             })
         elif self.path.startswith('/api/cleanup/view-media'):
-            from urllib.parse import urlparse, parse_qs
             query = parse_qs(urlparse(self.path).query)
             media_path = query.get('path', [None])[0]
             ps4_ip = query.get('ps4_ip', [None])[0]
@@ -529,7 +525,6 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
                 return
                 
             try:
-                from ftplib import FTP
                 ftp = FTP()
                 ftp.connect(ps4_ip, 2121, timeout=10)
                 ftp.login()
@@ -558,7 +553,6 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
                 self.end_headers()
                 self.wfile.write(str(e).encode())
         elif self.path.startswith('/api/ps4-game-meta'):
-            from urllib.parse import urlparse, parse_qs
             query = parse_qs(urlparse(self.path).query)
             cusa = query.get("cusa", [""])[0]
             ps4_ip = query.get("ip", [""])[0]
@@ -577,7 +571,6 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
             ftp_conn = None
             if ps4_ip:
                 try:
-                    import ftplib
                     ftp_conn = ftplib.FTP()
                     ftp_conn.connect(ps4_ip, 2121, timeout=3)
                     ftp_conn.login()
@@ -594,9 +587,7 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
         else:
             super().do_GET()
     def serve_file_with_range(self, file_path):
-        import os
-        import re
-        
+            
         file_size = os.path.getsize(file_path)
         range_header = self.headers.get('Range', None)
         
@@ -666,8 +657,6 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
         return super().translate_path(path)
 
     def do_POST(self):
-        from urllib.parse import urlparse
-        import urllib.request
         
         parsed = urlparse(self.path)
         global copy_status
@@ -746,7 +735,6 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
                 target_path = os.path.join(target_dir, "cover" + os.path.splitext(filename)[1])
                 
                 # Remove header from base64 string if present (data:image/jpeg;base64,...)
-                import base64
                 if "," in b64data:
                     b64data = b64data.split(",")[1]
                     
@@ -801,16 +789,44 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
                     self.send_error_response(400, "Missing ps4_ip")
                     return
                 
-                # Ping the RPI port to check if it's online
-                import socket
-                s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-                s.settimeout(1.0)
+                ftp_ok = False
+                rpi_ok = False
+                
+                # Check FTP (GoldHEN) on 2121
                 try:
+                    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                    s.settimeout(3.0)
+                    s.connect((ps4_ip, 2121))
+                    s.close()
+                    ftp_ok = True
+                except:
+                    pass
+                    
+                # Check RPI on 12800
+                try:
+                    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                    s.settimeout(3.0)
                     s.connect((ps4_ip, 12800))
                     s.close()
-                    self.send_json_response({"status": "online"})
+                    rpi_ok = True
                 except:
-                    self.send_json_response({"status": "offline"})
+                    pass
+                    
+                is_online = ftp_ok or rpi_ok
+                if not is_online:
+                    # Generic ping check if ports are closed
+                    try:
+                        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+                        s.settimeout(3.0)
+                        s.connect((ps4_ip, 80)) # Try 80 just in case
+                        s.close()
+                        is_online = True
+                    except:
+                        pass
+                
+                res_obj = {"status": "online" if is_online else "offline", "ftp": ftp_ok, "rpi": rpi_ok}
+                print(f"CHECK-PS4 RETURNING: {res_obj}")
+                self.send_json_response(res_obj)
             except Exception as e:
                 self.send_error_response(500, str(e))
                 
@@ -825,10 +841,7 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
                     self.send_error_response(400, "Missing query")
                     return
                 
-                import urllib.request
-                from urllib.parse import quote
-                import re
-                
+                            
                 q = quote(query + " ps4 cover")
                 url = f"https://www.bing.com/images/search?q={q}"
                 req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'})
@@ -1025,14 +1038,8 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
                 
                 self.send_json_response({"status": "started"})
                 
-                import threading
                 def backup_task(ip, saves_to_backup):
-                    from ftplib import FTP
-                    import os
 
-                    import re
-                    import shutil
-                    
                     backup_dir = os.path.join(ROOT_DIR, "Savegame_Backups")
                     os.makedirs(backup_dir, exist_ok=True)
                     
@@ -1122,7 +1129,6 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
                             if info.get("cover"):
                                 if info["cover"].startswith("http"):
                                     try:
-                                        import urllib.request
                                         ext = os.path.splitext(info["cover"])[1] or ".webp"
                                         req = urllib.request.Request(info["cover"], headers={'User-Agent': 'Mozilla/5.0'})
                                         with urllib.request.urlopen(req, timeout=5) as img_res:
@@ -1132,6 +1138,18 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
                                 elif info["cover"].startswith("../"):
                                     cover_rel = info["cover"][3:] # remove "../"
                                     cover_abs = os.path.join(ROOT_DIR, cover_rel.replace('/', os.sep))
+                                    if os.path.exists(cover_abs):
+                                        ext = os.path.splitext(cover_abs)[1]
+                                        try: shutil.copy(cover_abs, os.path.join(final_save_dir, f"cover{ext}"))
+                                        except: pass
+                                elif info["cover"].startswith("/") and len(info["cover"]) > 2 and info["cover"][2] == ':':
+                                    cover_abs = info["cover"][1:].replace('/', os.sep)
+                                    if os.path.exists(cover_abs):
+                                        ext = os.path.splitext(cover_abs)[1]
+                                        try: shutil.copy(cover_abs, os.path.join(final_save_dir, f"cover{ext}"))
+                                        except: pass
+                                elif info["cover"].startswith("/"):
+                                    cover_abs = os.path.join(ROOT_DIR, info["cover"][1:].replace('/', os.sep))
                                     if os.path.exists(cover_abs):
                                         ext = os.path.splitext(cover_abs)[1]
                                         try: shutil.copy(cover_abs, os.path.join(final_save_dir, f"cover{ext}"))
@@ -1162,7 +1180,6 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
                     self.send_error_response(400, "Missing ps4_ip")
                     return
                     
-                import socket
                 
                 def check_port(port):
                     try:
@@ -1196,7 +1213,6 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
                     return
 
                 # --- Cache Check ---
-                import time
                 current_time = time.time()
                 force_refresh = data.get("force", False)
                 if not force_refresh and STORAGE_CACHE["data"] is not None and (current_time - STORAGE_CACHE["timestamp"] < 300):
@@ -1266,7 +1282,6 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
                 
                 ftp_conn = None
                 try:
-                    import ftplib
                     ftp_conn = ftplib.FTP()
                     ftp_conn.connect(ps4_ip, 2121, timeout=5)
                     ftp_conn.login()
@@ -1334,8 +1349,6 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
                 # Fetch exact sizes from app.db if possible
                 exact_sizes = {}
                 try:
-                    import tempfile
-                    import sqlite3
                     
                     db_local = os.path.join(tempfile.gettempdir(), 'app.db')
                     if ftp_conn:
@@ -1473,7 +1486,6 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
                     self.send_error_response(400, "Missing ps4_ip or title_id")
                     return
                 
-                import urllib.request
 
                 req = urllib.request.Request(
                     f"http://{ps4_ip}:12800/api/uninstall_game",
@@ -1619,7 +1631,6 @@ class PS4SystemHandler(SimpleHTTPRequestHandler):
         self.wfile.write(response_bytes)
 
 def run():
-    from http.server import ThreadingHTTPServer
     print(f"Starte PS4 System Server auf http://localhost:{PORT}")
     
     # PID in Datei schreiben für sauberes Beenden

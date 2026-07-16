@@ -1281,6 +1281,12 @@
           </svg>
           PS4 Aufräumen
         </a>
+        <a href="PS4_Hilfe.html" class="api-btn" style="background: rgba(156, 39, 176, 0.1); border-color: #9c27b0; color: #fff; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+          <svg style="width:14px;height:14px;color:#e040fb;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"></path>
+          </svg>
+          Hilfe & Wiki
+        </a>
         <button id="settings-open-btn" class="api-btn" style="background: rgba(255, 255, 255, 0.1); border-color: var(--line); color: #fff;">
           <svg style="width:14px;height:14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
@@ -1443,6 +1449,14 @@
         <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
           <span style="color:var(--text-muted);">Ping Latenz:</span>
           <span id="radar-ping">-</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+          <span style="color:var(--text-muted);">GoldHEN (FTP):</span>
+          <span id="radar-ftp">-</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+          <span style="color:var(--text-muted);">Paketinstallateur (RPI):</span>
+          <span id="radar-rpi">-</span>
         </div>
         <div style="display:flex; justify-content:space-between;">
           <span style="color:var(--text-muted);">Letzter Kontakt:</span>
@@ -3781,39 +3795,57 @@ document.getElementById("radar-btn").addEventListener("click", async () => {
   const box = document.getElementById("radar-box");
   box.style.display = "block";
   
-  const elOnline = document.getElementById("radar-online");
+  const elStatus = document.getElementById("radar-status");
+  const elPing = document.getElementById("radar-ping");
   const elFtp = document.getElementById("radar-ftp");
   const elRpi = document.getElementById("radar-rpi");
+  const elTime = document.getElementById("radar-time");
   
-  elOnline.innerHTML = "Prüfe..."; elOnline.style.color = "#fbbf24";
+  elStatus.innerHTML = "Scanne..."; elStatus.style.color = "#fbbf24";
+  elPing.innerHTML = "-";
   elFtp.innerHTML = "Prüfe..."; elFtp.style.color = "#fbbf24";
   elRpi.innerHTML = "Prüfe..."; elRpi.style.color = "#fbbf24";
   
   try {
-    const res = await fetch("/api/ps4-status", {
+    const startTime = performance.now();
+    const res = await fetch("/api/check-ps4", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ps4_ip: ip })
     });
     
+    const endTime = performance.now();
+    const pingMs = Math.round(endTime - startTime);
+    
     if (res.ok) {
       const data = await res.json();
       
-      elOnline.innerHTML = data.online ? "Online" : "Offline";
-      elOnline.style.color = data.online ? "#10b981" : "#f43f5e";
+      if (data.status === "online") {
+        elStatus.innerHTML = "Online (Verbunden)";
+        elStatus.style.color = "#10b981";
+        elPing.innerHTML = pingMs + " ms";
+        elTime.innerHTML = new Date().toLocaleTimeString();
+      } else {
+        elStatus.innerHTML = "Offline (Keine Antwort)";
+        elStatus.style.color = "#f43f5e";
+        elPing.innerHTML = "Timeout";
+      }
       
-      elFtp.innerHTML = data.ftp ? "Bereit (Grünes Licht)" : "Inaktiv";
+      elFtp.innerHTML = data.ftp ? "Aktiv (Port 2121)" : "Inaktiv";
       elFtp.style.color = data.ftp ? "#10b981" : "#f43f5e";
       
-      elRpi.innerHTML = data.rpi ? "Bereit (Grünes Licht)" : "Inaktiv";
+      elRpi.innerHTML = data.rpi ? "Aktiv (Port 12800)" : "Inaktiv";
       elRpi.style.color = data.rpi ? "#10b981" : "#f43f5e";
+      
     } else {
-      elOnline.innerHTML = "Fehler";
-      elOnline.style.color = "#f43f5e";
+      elStatus.innerHTML = "Server-Fehler";
+      elStatus.style.color = "#f43f5e";
+      elPing.innerHTML = "-";
     }
   } catch(e) {
-    elOnline.innerHTML = "Netzwerkfehler";
-    elOnline.style.color = "#f43f5e";
+    elStatus.innerHTML = "Netzwerkfehler";
+    elStatus.style.color = "#f43f5e";
+    elPing.innerHTML = "-";
   }
 });
 

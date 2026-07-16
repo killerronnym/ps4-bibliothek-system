@@ -15,3 +15,6 @@ cache/
 # System/Logs/Downloads
 PS4_System/
 *.log
+
+# Große Dateien
+*.mp4

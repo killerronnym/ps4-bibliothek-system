@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hilfe & Wiki</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080b11;
+    --panel: #0f131a;
+    --panel-hover: #151a24;
+    --panel-header: #121720;
+    --line: #1e2533;
+    --line-active: #2b364a;
+    --text: #f1f3f5;
+    --text-muted: #868e96;
+    
+    --ps-blue: #0072ce;
+    --ps-blue-glow: rgba(0, 114, 206, 0.35);
+    --ps-teal: #00f0ff;
+    --ps-teal-glow: rgba(0, 240, 255, 0.15);
+    --ps-gold: #e2b13c;
+    --ps-red: #ff5252;
+    --ps-red-glow: rgba(255, 82, 82, 0.2);
+    
+    --radius: 12px;
+    --radius-sm: 8px;
+    --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image: 
+      radial-gradient(circle at 0% 0%, rgba(156, 39, 176, 0.05) 0%, transparent 50%),
+      radial-gradient(circle at 100% 100%, rgba(0, 114, 206, 0.05) 0%, transparent 50%);
+  }
+
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  header {
+    background: rgba(15, 19, 26, 0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    padding: 20px 0;
+  }
+
+  .header-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .logo-area { display: flex; align-items: center; gap: 12px; }
+
+  .logo-icon {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, #9c27b0, var(--ps-blue));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-family: 'Space Grotesk', sans-serif;
+    color: #fff;
+    font-size: 18px;
+    box-shadow: 0 0 15px rgba(156, 39, 176, 0.35);
+  }
+
+  .logo-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    background: linear-gradient(to right, #fff, #b0c4de);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .logo-subtitle {
+    font-size: 11px;
+    color: #e040fb;
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-top: -2px;
+  }
+
+  .api-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 10px 16px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transition);
+    text-decoration: none;
+  }
+
+  .api-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: var(--text-muted);
+  }
+
+  .main-container {
+    max-width: 1400px;
+    margin: 30px auto;
+    padding: 0 24px;
+    display: flex;
+    gap: 30px;
+    align-items: flex-start;
+  }
+
+  /* Sidebar Tabs */
+  .sidebar {
+    width: 300px;
+    flex-shrink: 0;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    position: sticky;
+    top: 100px;
+  }
+
+  .tab-link {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 14px;
+    font-weight: 500;
+    padding: 12px 16px;
+    cursor: pointer;
+    transition: var(--transition);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    text-align: left;
+    margin-bottom: 4px;
+  }
+
+  .tab-link:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .tab-link.active {
+    color: #fff;
+    background: rgba(156, 39, 176, 0.15);
+    border: 1px solid rgba(156, 39, 176, 0.3);
+  }
+
+  .tab-icon {
+    font-size: 18px;
+  }
+
+  /* Content Area */
+  .content-area {
+    flex: 1;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 30px;
+    min-height: 500px;
+  }
+
+  .tab-content {
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .tab-content.active {
+    display: block;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  h1, h2, h3 {
+    font-family: 'Space Grotesk', sans-serif;
+    color: #fff;
+    margin-bottom: 16px;
+  }
+
+  h1 { font-size: 24px; border-bottom: 1px solid var(--line); padding-bottom: 12px; margin-bottom: 24px; }
+  h2 { font-size: 18px; margin-top: 24px; color: var(--ps-teal); }
+
+  p {
+    line-height: 1.6;
+    color: var(--text);
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+
+  ul, ol {
+    margin-left: 24px;
+    margin-bottom: 16px;
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  li {
+    margin-bottom: 8px;
+  }
+
+  .alert {
+    background: rgba(255, 82, 82, 0.1);
+    border-left: 4px solid var(--ps-red);
+    padding: 16px;
+    border-radius: 4px;
+    margin-bottom: 20px;
+  }
+
+  .alert-info {
+    background: rgba(0, 114, 206, 0.1);
+    border-left: 4px solid var(--ps-blue);
+  }
+
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    background: rgba(255,255,255,0.1);
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #f1f3f5;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-container">
+    <div class="logo-area">
+      <div class="logo-icon">📖</div>
+      <div>
+        <div class="logo-title">Hilfe & Wiki</div>
+        <div class="logo-subtitle">Dokumentation & Anleitungen</div>
+      </div>
+    </div>
+    
+    <a href="PS4_Bibliothek.html" class="api-btn">
+      <svg style="width:14px;height:14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+      </svg>
+      Zurück zur Bibliothek
+    </a>
+  </div>
+</header>
+
+<div class="main-container">
+  
+  <div class="sidebar">
+    <button class="tab-link active" onclick="switchTab('tab-general')">
+      <span class="tab-icon">ℹ️</span> Generelle Hilfe
+    </button>
+    <button class="tab-link" onclick="switchTab('tab-library')">
+      <span class="tab-icon">🎮</span> Bibliothek verwalten
+    </button>
+    <button class="tab-link" onclick="switchTab('tab-bd-jb')">
+      <span class="tab-icon">💿</span> GoldHEN per Disk
+    </button>
+    <button class="tab-link" onclick="switchTab('tab-offline-cache')">
+      <span class="tab-icon">🌐</span> Offline-Jailbreak
+    </button>
+    <button class="tab-link" onclick="switchTab('tab-block-sony')">
+      <span class="tab-icon">🛡️</span> Sony Server blockieren
+    </button>
+    <button class="tab-link" onclick="switchTab('tab-block-updates')">
+      <span class="tab-icon">🚫</span> Updates blockieren
+    </button>
+    <button class="tab-link" onclick="switchTab('tab-rest-mode')">
+      <span class="tab-icon">💤</span> Ruhemodus nutzen
+    </button>
+    <button class="tab-link" onclick="switchTab('tab-fan-control')">
+      <span class="tab-icon">❄️</span> Lüftersteuerung
+    </button>
+    <button class="tab-link" onclick="switchTab('tab-backup-mods')">
+      <span class="tab-icon">🔄</span> Backups vor Mods
+    </button>
+    <button class="tab-link" onclick="switchTab('tab-savegames')">
+      <span class="tab-icon">💾</span> Savegames erstellen
+    </button>
+    <button class="tab-link" onclick="switchTab('tab-dump-games')">
+      <span class="tab-icon">💽</span> Discs dumpen (Kopieren)
+    </button>
+    <button class="tab-link" onclick="switchTab('tab-cheats-homebrew')">
+      <span class="tab-icon">🚀</span> Cheats & Homebrew
+    </button>
+  </div>
+
+  <div class="content-area">
+    
+    <!-- Tab: Generelle Hilfe -->
+    <!-- Tab: Generelle Hilfe -->
+    <div id="tab-general" class="tab-content active">
+      <h1>Handbuch: Das PS4 Bibliothek System</h1>
+      <p>Willkommen im offiziellen Handbuch deines <strong>PS4 Bibliothek Systems</strong>. Dieses Tool ist eine "All-in-One"-Lösung, die speziell dafür entwickelt wurde, deine digitale PlayStation 4-Sammlung am PC professionell zu organisieren und nahtlos mit deiner gejailbreakten Konsole zu interagieren.</p>
+      
+      <div class="alert alert-info" style="margin-top: 16px;">
+        <strong>🎯 Ziel dieses Tools:</strong> Vorbei sind die Zeiten von unübersichtlichen Festplatten voller <code>.pkg</code>-Dateien. Dieses System erkennt Spiele, ordnet sie, lädt automatisch hochauflösende Cover herunter und lässt dich Spiele per Klick direkt vom PC auf die PS4 installieren.
+      </div>
+      
+      <h2 style="color: var(--ps-teal); margin-top: 36px; margin-bottom: 20px;">Die Weboberfläche (Das Dashboard) erklärt</h2>
+      <p>Wenn du das Tool startest, öffnet sich die moderne Weboberfläche in deinem Browser. Sie ist in mehrere intelligente Bereiche unterteilt:</p>
+      
+      <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin-bottom: 20px;">
+        <h3 style="margin-top: 0; color: #fff;">1. Die Obere Menüleiste (Header)</h3>
+        <ul style="margin-left: 24px; color: var(--text);">
+          <li style="margin-bottom: 8px;"><strong>📡 IP-Adresse & Speicherplatz:</strong> Oben siehst du (wenn in den Einstellungen konfiguriert) Live-Informationen deiner PS4. Das System prüft über das Netzwerk, wie viel Speicherplatz (HDD) auf der Konsole noch frei ist.</li>
+          <li style="margin-bottom: 8px;"><strong>🔍 Ordner scannen:</strong> Das Herzstück des Tools. Ein Klick hierauf durchsucht deinen PC nach neuen Spielen, Updates oder DLCs, sortiert sie vollautomatisch in passende Container-Ordner und verknüpft sie mit den richtigen Covern in der Datenbank.</li>
+          <li><strong>⚙️ Einstellungen (Zahnrad):</strong> Hier trägst du den Hauptpfad deiner Spiele (z.B. <code>E:\[Spiele]\PS 4\</code>) und die IP-Adresse deiner PS4 ein, damit das Tool reibungslos funktionieren kann.</li>
+        </ul>
+      </div>
+
+      <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin-bottom: 30px;">
+        <h3 style="margin-top: 0; color: #fff;">2. Die Bibliotheks-Kategorien</h3>
+        <p>Das Dashboard sortiert deine gescannten Dateien vollautomatisch in verschiedene Ansichten, die du oben als Reiter auswählen kannst:</p>
+        <ul style="margin-left: 24px; color: var(--text);">
+          <li style="margin-bottom: 8px;"><strong>🎮 PS4 Spiele:</strong> Hier findest du alle erkannten Standard-Spiele (Base-Games) inklusive Updates und DLCs. Jedes Spiel wird als schicke Karte mit Cover dargestellt.</li>
+          <li style="margin-bottom: 8px;"><strong>📀 PS2 Spiele:</strong> Das Tool erkennt automatisch PS2-Klassiker (sogenannte FPKGs) und listet sie getrennt auf.</li>
+          <li style="margin-bottom: 8px;"><strong>🧰 Tools & Apps:</strong> Alles, was "[Tool]" oder "[App]" im Namen trägt (z. B. Homebrew Stores, Cheats Manager), wird hier sauber abgelegt.</li>
+          <li style="margin-bottom: 8px;"><strong>🎨 Themes (Designs):</strong> PlayStation 4 Menü-Designs landen in dieser Kategorie.</li>
+          <li><strong>❓ Unbekannt:</strong> Dateien, die nicht eindeutig zugeordnet werden konnten, landen hier zur manuellen Überprüfung.</li>
+        </ul>
+      </div>
+
+      <h2 style="color: var(--ps-teal); margin-bottom: 20px;">Funktionen & Interaktionen</h2>
+      <p>Das System ist nicht nur eine passive Anzeige, sondern eine mächtige Steuerzentrale. Wenn du auf ein Spiel in der Bibliothek klickst, öffnet sich die <strong>Detailansicht</strong>. Dort hast du folgende Möglichkeiten:</p>
+      
+      <div style="background: rgba(16, 185, 129, 0.1); border-left: 4px solid #10b981; padding: 20px; border-radius: 4px; margin-bottom: 20px;">
+        <h3 style="margin-top: 0; color: #10b981;">▶️ Remote Installation (1-Click-Install)</h3>
+        <p>Wenn deine PS4 eingeschaltet ist (und der <em>Remote Package Installer</em> auf der Konsole läuft), kannst du ein Spiel direkt aus deinem Browser heraus auf der PS4 installieren. Das Tool sendet die <code>.pkg</code>-Datei über dein lokales WLAN/LAN direkt an die Konsole – du brauchst keinen USB-Stick mehr!</p>
+      </div>
+
+      <div style="background: rgba(239, 68, 68, 0.1); border-left: 4px solid #ef4444; padding: 20px; border-radius: 4px; margin-bottom: 20px;">
+        <h3 style="margin-top: 0; color: #ef4444;">🗑️ Spiele direkt Deinstallieren</h3>
+        <p>Du benötigst Platz auf der PS4? Über die Detailansicht eines Spiels kannst du dieses direkt von der PS4 löschen. Ein Klick genügt, und der Befehl wird über das Netzwerk an die Konsole geschickt.</p>
+      </div>
+
+      <div style="background: rgba(14, 165, 233, 0.1); border-left: 4px solid #0ea5e9; padding: 20px; border-radius: 4px; margin-bottom: 20px;">
+        <h3 style="margin-top: 0; color: #0ea5e9;">📁 Dateimanagement & Kopieren (Bulk Actions)</h3>
+        <p>In der Übersicht kannst du Spiele über die runden <strong>Checkboxen</strong> anwählen. Unten erscheint dann eine schwebende Leiste (Bulk-Action Bar), die dir genau anzeigt, wie viel GB du ausgewählt hast. Du kannst alle markierten Spiele anschließend automatisiert auf eine externe Festplatte oder einen USB-Stick kopieren lassen.</p>
+      </div>
+
+    </div>
+
+    <!-- Tab: Savegames -->
+    <div id="tab-savegames" class="tab-content">
+      <h1>Wie man ein Savegame (Spielstand) sichert/erstellt</h1>
+      <p>Die Sicherung von Spielständen ist essenziell, besonders wenn man Spiele löscht und später weiterspielen möchte. Mit einer gejailbreakten PS4 gibt es Tools wie <strong>Apollo Save Tool</strong>, um Savegames zu exportieren.</p>
+
+      <h2>Anleitung: PS4-Spielstand übertragen mit Apollo Save Tool</h2>
+      <p>Sobald du deinen USB-Stick mit dem Spielstand an die PS4 angeschlossen hast, sind es nur noch wenige einfache Schritte direkt auf der Konsole:</p>
+      
+      <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin-bottom: 20px;">
+        <h3 style="margin-top: 0; color: var(--ps-blue);">Die Schritte auf der PlayStation 4:</h3>
+        <ol style="margin-left: 20px;">
+          <li><strong>Apollo öffnen:</strong> Starte das "Apollo Save Tool" auf deiner PlayStation 4 über das Hauptmenü.</li>
+          <li><strong>USB-Speicher auswählen:</strong> Gehe im Menü von Apollo auf den Punkt "USB Saves".</li>
+          <li><strong>Spielstand auswählen:</strong> Suche in der Liste das gewünschte Spiel heraus und wähle den Spielstand aus, den du übertragen möchtest.</li>
+          <li><strong>Umschreiben (Resign):</strong> Wähle im Menü die Option "Resign (re-sign) savegame" aus. Damit wird der fremde Spielstand für deinen eigenen PS4-Nutzer freigeschaltet.</li>
+          <li><strong>Auf PS4 kopieren:</strong> Wähle anschließend direkt den Punkt "Copy to HDD". Der Spielstand wird jetzt auf deine interne PS4-Festplatte kopiert.</li>
+        </ol>
+        
+        <div class="alert alert-info" style="margin-bottom: 0; margin-top: 16px;">
+          <strong>Fertig!</strong> Du kannst Apollo jetzt schließen, dein Spiel ganz normal starten und den neuen Spielstand direkt laden.
+        </div>
+      </div>
+      
+      <h2>Video-Anleitung</h2>
+      <p>Hier kannst du dir den Vorgang noch einmal in Aktion ansehen:</p>
+      
+      <div style="background: rgba(0,0,0,0.4); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 16px; text-align: center;">
+        <video controls style="max-width: 100%; border-radius: 6px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">
+          <source src="assets/videos/How To Install 100% Save Game in GTA 5 On PS4 11.00 And Lower - VicianaLab (1080p).mp4" type="video/mp4">
+          Dein Browser unterstützt keine HTML5-Videos.
+        </video>
+        <p style="font-size: 11px; color: var(--text-muted); margin-top: 8px; margin-bottom: 0;">How To Install 100% Save Game in GTA 5 On PS4 11.00 And Lower - VicianaLab (1080p).mp4</p>
+      </div>
+    </div>
+
+    <!-- Tab: Sony blockieren -->
+    <div id="tab-block-sony" class="tab-content">
+      <h1>Wie man verhindert, dass die PS4 sich mit Sony verbindet</h1>
+      <p>Um ein Update der Firmware durch Sony zu verhindern und einen Ban zu vermeiden, ist es <strong>absolut notwendig</strong>, die Telemetrie- und Update-Server von Sony zu blockieren.</p>
+      
+      <h2>Methode 1: Spezielle DNS-Server nutzen (Empfohlen)</h2>
+      <p>Der einfachste Weg ist die Nutzung von speziellen Custom-DNS-Servern (wie z.B. Al Azif's DNS), die alle Verbindungen zu den Sony-Servern kappen, aber das Internet für den Browser und Downloads freigeben.</p>
+      <ol>
+        <li>Gehe auf der PS4 zu <strong>Einstellungen > Netzwerk > Internetverbindung einrichten</strong>.</li>
+        <li>Wähle <strong>LAN-Kabel verwenden</strong> oder <strong>WLAN verwenden</strong>.</li>
+        <li>Wähle bei "Wie möchtest du das Netzwerk einrichten?" die Option <strong>Benutzerdefiniert</strong>.</li>
+        <li>Wähle deine IP-Adresse, DHCP und MTU wie gewohnt (oft auf "Automatisch").</li>
+        <li>Wähle bei den <strong>DNS-Einstellungen "Manuell"</strong>.</li>
+        <li>Gib als <strong>Primären DNS</strong> und <strong>Sekundären DNS</strong> die bekannten Block-Server ein (z.B. Nomadic DNS: <code>62.210.38.117</code> oder andere aktuelle Exploit-DNS-Server).</li>
+      </ol>
+      
+      <div class="alert alert-info">
+        <strong>Prüfen:</strong> Gehe nach der Einrichtung im Menü auf <i>System-Software-Update</i>. Es sollte ein Fehlercode erscheinen. Das bedeutet, das Blocken war erfolgreich!
+      </div>
+
+      <h2>Methode 2: Disable Updates (Payload)</h2>
+      <p>Wenn du GoldHEN nutzt, gibt es oft eine eingebaute Funktion oder Payload namens <strong>Disable Updates</strong>. Führe diese einmalig aus. Sie erstellt künstliche Ordner auf der Festplatte, sodass die PS4 keine Update-Dateien mehr herunterladen und speichern kann.</p>
+    </div>
+
+    <!-- Tab: Updates blockieren -->
+    <div id="tab-block-updates" class="tab-content">
+      <h1>Automatische Updates blockieren (Absolutes Must-Have!)</h1>
+      <p>Ein versehentliches Update auf die neueste offizielle Sony-Firmware löscht deinen Jailbreak sofort und unwiderruflich.</p>
+      
+      <div style="background: rgba(239, 68, 68, 0.1); border-left: 4px solid #ef4444; padding: 20px; border-radius: 4px; margin-bottom: 24px;">
+        <h2 style="margin-top: 0; color: #ef4444;">🛡️ Schutz-Schritte auf der PS4:</h2>
+        <ul style="margin-left: 24px; color: var(--text);">
+          <li>Gehe zu: <strong>"Einstellungen" ➔ "System" ➔ "Automatische Downloads"</strong>.</li>
+          <li>Nimm dort <strong>unbedingt alle Haken</strong> bei "Systemsoftware-Update-Dateien" und "Anwendungs-Update-Dateien" heraus.</li>
+        </ul>
+      </div>
+      
+      <div class="alert alert-info">
+        <strong>💡 Tipp:</strong> Viele Nutzer verwenden in den Netzwerkeinstellungen spezielle "DNS-Server" (z. B. von Al-Azif), die die Verbindung zu den Update-Servern von Sony komplett blockieren, aber normales Internet erlauben (siehe "Sony Server blockieren").
+      </div>
+    </div>
+
+    <!-- Tab: Ruhemodus nutzen -->
+    <div id="tab-rest-mode" class="tab-content">
+      <h1>Den Ruhemodus (Rest Mode) nutzen statt Ausschalten</h1>
+      <p>Der PS4-Jailbreak ist "temporär" (nicht fest verbaut). Das bedeutet: Wenn du die Konsole komplett ausschaltest oder der Strom weg ist, ist der Jailbreak weg. Du musst den Exploit (z. B. über den Browser oder USB) beim nächsten Start neu ausführen.</p>
+      
+      <div style="background: rgba(139, 92, 246, 0.1); border-left: 4px solid #8b5cf6; padding: 20px; border-radius: 4px; margin-top: 20px;">
+        <h2 style="margin-top: 0; color: #8b5cf6;">💤 Der Trick:</h2>
+        <ul style="margin-left: 24px; color: var(--text);">
+          <li>Schalte die PS4 nicht aus, sondern versetze sie stattdessen in den <strong>"Ruhemodus" (Standby)</strong>.</li>
+          <li>Im Ruhemodus bleibt der Jailbreak im Arbeitsspeicher aktiv. Wenn du die Konsole wieder einschaltest, kannst du sofort weiterspielen, ohne den Jailbreak neu starten zu müssen.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Tab: Backups vor Mods -->
+    <div id="tab-backup-mods" class="tab-content">
+      <h1>Vor jedem Mod/Cheat ein Backup machen</h1>
+      <p>Egal ob du mit dem "Apollo Save Tool" Spielstände bearbeitest oder Cheat-Menüs in Spielen aktivieren möchtest: Es besteht immer ein kleines Risiko, dass ein Spielstand beschädigt wird ("Corrupted Save") oder das Spiel abstürzt.</p>
+      
+      <div style="background: rgba(245, 158, 11, 0.1); border-left: 4px solid #f59e0b; padding: 20px; border-radius: 4px; margin-top: 20px;">
+        <h2 style="margin-top: 0; color: #f59e0b;">🏆 Die goldene Regel:</h2>
+        <p style="margin-bottom: 0;">Bevor du einen Spielstand manipulierst, <strong>kopiere das Original</strong> mit Apollo oder über die PS4-Einstellungen auf einen USB-Stick. Sollte etwas schiefgehen, spielst du einfach das Backup zurück.</p>
+      </div>
+    </div>
+
+    <!-- Tab: Lüftersteuerung -->
+    <div id="tab-fan-control" class="tab-content">
+      <h1>Die Lüftersteuerung anpassen (Hardware schonen)</h1>
+      <p>Ältere PS4-Modelle (besonders die PS4 Pro oder die erste "Fat"-Version) werden oft sehr heiß und laut.</p>
+      
+      <div style="background: rgba(14, 165, 233, 0.1); border-left: 4px solid #0ea5e9; padding: 20px; border-radius: 4px; margin-top: 20px;">
+        <h2 style="margin-top: 0; color: #0ea5e9;">❄️ Der Trick:</h2>
+        <ul style="margin-left: 24px; color: var(--text);">
+          <li>In den Einstellungen von <strong>GoldHEN</strong> (oder anderen Payload-Menüs) gibt es die Option "Fan Control" (Lüftersteuerung).</li>
+          <li>Stelle dort eine <strong>Zieltemperatur (Target Temperature)</strong> von z. B. 65°C oder 70°C ein.</li>
+          <li>Die Konsole regelt den Lüfter nun automatisch so, dass sie diese Temperatur nicht überschreitet. Das schützt die Chips vor dem Hitzetod und verlängert die Lebensdauer deiner PS4 enorm.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Tab: Offline-Jailbreak -->
+    <div id="tab-offline-cache" class="tab-content">
+      <h1>Den Browser-Cache nutzen (Offline-Jailbreak)</h1>
+      <p>Wenn du die Webseite zum Aktivieren des Jailbreaks im PS4-Browser aufrufst, bieten fast alle modernen "Host-Menüs" eine "Offline-Cache"-Option an.</p>
+      
+      <div style="background: rgba(236, 72, 153, 0.1); border-left: 4px solid #ec4899; padding: 20px; border-radius: 4px; margin-top: 20px;">
+        <h2 style="margin-top: 0; color: #ec4899;">🌐 Der Vorteil:</h2>
+        <ul style="margin-left: 24px; color: var(--text);">
+          <li>Sobald die Seite einmal zu 100% in den Cache geladen wurde, kannst du das Internet an der PS4 komplett ausschalten.</li>
+          <li>Du kannst den Jailbreak ab dann <strong>völlig offline</strong> über das Benutzerhandbuch oder den Browser starten. Das ist sicherer und schneller!</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Tab: GoldHEN per Disk -->
+    <div id="tab-bd-jb" class="tab-content">
+      <h1>GoldHEN per Disk (Blu-Ray-Exploit): Der einfache Weg</h1>
+      <p>Wenn du deine PlayStation 4 nicht jedes Mal umständlich über den PC oder ein USB-Laufwerk aktivieren willst, gibt es eine geniale Methode: Den Jailbreak über eine modifizierte Blu-ray-Disk (auch bekannt als "BD-JB" oder "HenLoader").</p>
+      <p>Mit dieser Disc lässt sich das beliebte Hauptmenü "GoldHEN" extrem komfortabel und mit nur einem einzigen Klick direkt von der eingelegten Scheibe starten.</p>
+
+      <h2>Wie funktioniert das mit der Disc?</h2>
+      <p>Der Ablauf ist denkbar simpel:</p>
+      <ol>
+        <li><strong>Disc einlegen:</strong> Du legst die speziell vorbereitete Blu-ray-Disc in das Laufwerk deiner PS4.</li>
+        <li><strong>Spiel starten:</strong> Die PS4 liest die Disc wie ein ganz normales Spiel oder einen Film. Starte die Disc über das Hauptmenü deiner PlayStation.</li>
+        <li><strong>Jailbreak aktivieren (1-Click Boot):</strong> Sobald der Player geladen ist, wird der Exploit automatisch im Hintergrund ausgeführt. Nach wenigen Augenblicken erscheint die Meldung "GoldHEN geladen" auf deinem Bildschirm.</li>
+        <li><strong>Disc auswerfen & Loslegen:</strong> Du kannst die Disc jetzt einfach wieder auswerfen. GoldHEN bleibt so lange aktiv, bis du die PS4 komplett ausschaltest (oder du nutzt den Ruhemodus!).</li>
+      </ol>
+
+      <h2>Wo gibt es diese Discs zu kaufen oder zum Downloaden?</h2>
+      <p>Du hast zwei Möglichkeiten, um an eine solche Jailbreak-Disc zu kommen:</p>
+      
+      <div style="background: rgba(0, 114, 206, 0.1); border-left: 4px solid var(--ps-blue); padding: 16px; border-radius: 4px; margin-bottom: 20px;">
+        <h3 style="margin-top: 0; color: var(--ps-blue);">Möglichkeit A: Fertig kaufen (Der einfachste Weg)</h3>
+        <p>Wer keinen passenden Blu-ray-Brenner am PC hat, kann die fertig gebrannten und bedruckten Discs unkompliziert online bestellen.</p>
+        <ul>
+          <li><strong>Wo?</strong> Suche auf Plattformen wie ETSY oder eBay nach Begriffen wie: <em>"PS4 GoldHEN Disc"</em>, <em>"PS4 HenLoader BluRay"</em> oder <em>"PS4 BD-JB Exploit"</em>.</li>
+          <li><strong>Preis:</strong> Meistens liegen diese Discs zwischen 5,- und 15,- Euro. Achte beim Kauf darauf, dass die Disc zu deiner Firmware-Version passt (viele unterstützen Firmwares von 9.00 bis hoch zu 11.00).</li>
+        </ul>
+      </div>
+
+      <div style="background: rgba(226, 177, 60, 0.1); border-left: 4px solid var(--ps-gold); padding: 16px; border-radius: 4px;">
+        <h3 style="margin-top: 0; color: var(--ps-gold);">Möglichkeit B: Selbst brennen (Für Bastler)</h3>
+        <p>Wenn du einen PC mit einem Blu-ray-Brenner (BD-Writer) besitzt, kannst du dir die Disc auch kostenlos selbst erstellen:</p>
+        <ol>
+          <li>Lade dir die passende <code>.ISO</code>-Datei für den Exploit (z. B. "BD-JB HenLoader") aus vertrauenswürdigen Modding-Foren oder GitHub-Projekten herunter.</li>
+          <li>Brenne dieses Image mit einem kostenlosen Programm wie "ImgBurn" auf eine leere Blu-ray-Disk (BD-R oder BD-RE).</li>
+          <li>Fertig! Ab ins Laufwerk der PS4 damit.</li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- Tab: Discs kopieren (Dumpen) -->
+    <div id="tab-dump-games" class="tab-content">
+      <h1>Eigene Spiele-Discs (CD/Blu-ray) auf die Festplatte sichern (Dumpen)</h1>
+      <p>Wenn du originale Spiele auf Disc besitzt, kannst du diese ganz einfach direkt auf deiner gejailbreakten PS4 sichern. Das fertige Spiel lässt sich danach komplett ohne Disc direkt vom Dashboard aus starten.</p>
+      
+      <p>Dazu nutzen wir das in GoldHEN integrierte Werkzeug: Den <strong>"Game Dumper"</strong>.</p>
+      
+      <div style="background: rgba(226, 177, 60, 0.1); border-left: 4px solid var(--ps-gold); padding: 16px; border-radius: 4px; margin-bottom: 24px;">
+        <h3 style="margin-top: 0; color: var(--ps-gold);">🎒 Was du dafür brauchst:</h3>
+        <ul style="margin-left: 20px; color: var(--text);">
+          <li>Deine Spiele-Disc (Blu-ray).</li>
+          <li>Eine externe USB-Festplatte oder einen großen USB-Stick (formatiert in <strong>exFAT</strong>), der an der PS4 angeschlossen ist und genug freien Speicherplatz hat.</li>
+        </ul>
+      </div>
+
+      <h2 style="color: var(--ps-teal); margin-top: 24px;">Schritt-für-Schritt Anleitung: Spiel von Disc kopieren</h2>
+      
+      <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--line); border-radius: 8px; padding: 20px; margin-bottom: 24px;">
+        <ol style="margin-left: 20px; color: var(--text);">
+          <li style="margin-bottom: 12px;"><strong>USB-Speicher anschließen:</strong> Stecke deine exFAT-formatierte externe Festplatte in einen USB-Anschluss der PS4.</li>
+          <li style="margin-bottom: 12px;"><strong>Game Dumper in GoldHEN aktivieren:</strong>
+            <ul style="margin-top: 4px;">
+              <li>Gehe in die "Einstellungen" deiner PS4 und öffne die "GoldHEN"-Optionen.</li>
+              <li>Suche nach dem Punkt "Game Dumper" (manchmal unter "Payloads" oder "Tools").</li>
+              <li>Aktiviere den Game Dumper. (Ein kleines Info-Fenster zeigt dir an, dass der Dienst im Hintergrund bereit ist).</li>
+            </ul>
+          </li>
+          <li style="margin-bottom: 12px;"><strong>Disc einlegen & Kopiervorgang starten:</strong>
+            <ul style="margin-top: 4px;">
+              <li>Lege deine Spiele-Disc in das Laufwerk der PS4.</li>
+              <li>Das Spielsymbol erscheint im PS4-Hauptmenü. Starte das Spiel ganz normal.</li>
+              <li>Sobald das Spiel startet, fängt GoldHEN im Hintergrund automatisch an, die Daten auf deine USB-Festplatte zu kopieren.</li>
+              <li>Du wirst oben links eine Benachrichtigung sehen (z. B. <em>"Dumping started..."</em>).</li>
+            </ul>
+          </li>
+          <li><strong>Warten und Spiel schließen:</strong>
+            <ul style="margin-top: 4px;">
+              <li>Du kannst während des Kopiervorgangs einfach im Hauptmenü des Spiels warten.</li>
+              <li>Sobald der Vorgang abgeschlossen ist, erscheint die Meldung <em>"Dumping complete!"</em>.</li>
+              <li>Du kannst das Spiel nun beenden und die Disc auswerfen.</li>
+            </ul>
+          </li>
+        </ol>
+      </div>
+
+      <div style="background: rgba(0, 114, 206, 0.1); border-left: 4px solid var(--ps-blue); padding: 20px; border-radius: 4px; margin-bottom: 24px;">
+        <h3 style="margin-top: 0; color: var(--ps-blue);">🪄 Wie spiele ich das gerettete Spiel jetzt ab?</h3>
+        <p>Auf deiner USB-Festplatte befindet sich nun ein Ordner mit den Spieldaten. Damit die PS4 das Spiel ohne Disc abspielt, wird daraus eine installierbare <code>.pkg</code>-Datei erstellt.</p>
+        <ul style="margin-left: 20px; color: var(--text);">
+          <li style="margin-bottom: 8px;"><strong>Am PC:</strong> Schließe die USB-Festplatte an deinen PC an. Nutze ein einfaches Tool wie den "GP4 Generator" und die "Orbis Publishing Tools", um aus dem kopierten Ordner mit wenigen Klicks eine sogenannte "Fake PKG" zu erstellen.</li>
+          <li><strong>Installation:</strong> Kopiere diese fertige <code>.pkg</code>-Datei auf deinen USB-Stick, schließe ihn an die PS4 an und installiere sie über <em>"Einstellungen" ➔ "Debug Settings" ➔ "Package Installer"</em>.</li>
+        </ul>
+        <p style="margin-top: 12px; margin-bottom: 0;"><strong>Ab jetzt läuft dein Spiel komplett ohne Disc!</strong></p>
+      </div>
+
+      <h2>Video-Anleitung (Deutsch)</h2>
+      <p>Hier wird der gesamte Vorgang noch einmal ausführlich und auf Deutsch erklärt:</p>
+      
+      <div style="background: rgba(0,0,0,0.4); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 16px; text-align: center;">
+        <video controls style="max-width: 100%; border-radius: 6px; box-shadow: 0 4px 15px rgba(0,0,0,0.3);">
+          <source src="assets/videos/Eigene Discs auf PS4 Jailbreak sichern! - NiklasCFW (1080p).mp4" type="video/mp4">
+          Dein Browser unterstützt keine HTML5-Videos.
+        </video>
+        <p style="font-size: 11px; color: var(--text-muted); margin-top: 8px; margin-bottom: 0;">Eigene Discs auf PS4 Jailbreak sichern! - NiklasCFW (1080p).mp4</p>
+      </div>
+    </div>
+
+    <!-- Tab: Cheats & Homebrew Store -->
+    <div id="tab-cheats-homebrew" class="tab-content">
+      <h1>Die besten Features nach dem Jailbreak: Cheats & Homebrew</h1>
+      <p>Sobald deine PS4 mit GoldHEN läuft, stehen dir zwei geniale Möglichkeiten offen, um das Beste aus deinen Spielen und der Konsole herauszuholen.</p>
+      
+      <div style="background: rgba(16, 185, 129, 0.1); border-left: 4px solid #10b981; padding: 20px; border-radius: 4px; margin-bottom: 24px;">
+        <h2 style="margin-top: 0; color: #10b981;">1. Der GoldHEN Cheats Manager (Cheats & 60-FPS-Patches)</h2>
+        <p>Du musst Spielstände nicht zwingend am PC bearbeiten, um Cheats zu nutzen. Mit dem "GoldHEN Cheats Manager" kannst du Cheats und Leistungs-Patches direkt im Spiel aktivieren.</p>
+        
+        <h3 style="color: #fff; margin-bottom: 12px;">🛠️ So funktioniert es:</h3>
+        <ul style="margin-left: 24px; color: var(--text);">
+          <li><strong>Installation:</strong> Lade die <code>.pkg</code>-Datei des "GoldHEN Cheats Manager" herunter und installiere sie über das "Debug Settings"-Menü deiner PS4.</li>
+          <li><strong>Datenbank updaten:</strong> Starte die App einmal mit aktiver Internetverbindung und aktualisiere die Cheat-Datenbank (Online Database). Die App lädt nun tausende Cheats für fast jedes PS4-Spiel herunter.</li>
+          <li><strong>Cheats im Spiel aktivieren:</strong>
+            <ol style="margin-top: 8px;">
+              <li>Starte dein gewünschtes Spiel.</li>
+              <li>Halte im Spiel die <strong>"Share"-Taste</strong> (oder drücke die "Options"-Taste, je nach GoldHEN-Version) länger gedrückt, um das Overlay-Menü zu öffnen.</li>
+              <li>Wähle die Cheats aus (z. B. ♾️ Leben, 🔫 Munition oder 💰 Geld).</li>
+            </ol>
+          </li>
+          <li style="margin-top: 8px;"><strong>Game Patches (z. B. 60 FPS):</strong> Über den Manager kannst du auch Patches aktivieren, die z. B. das 30-FPS-Limit von älteren Spielen (wie Bloodborne) aufheben, damit sie flüssiger laufen.</li>
+        </ul>
+      </div>
+
+      <div style="background: rgba(0, 114, 206, 0.1); border-left: 4px solid var(--ps-blue); padding: 20px; border-radius: 4px;">
+        <h2 style="margin-top: 0; color: var(--ps-blue);">2. Der PS4 Homebrew Store (Apps direkt auf der Konsole laden)</h2>
+        <p>Du musst nicht jede App oder jedes Tool mühsam über den PC auf einen USB-Stick ziehen. Der "PS4 Homebrew Store" ist wie ein App-Store für deine gehackte PS4.</p>
+        
+        <h3 style="color: #fff; margin-bottom: 12px;">🌟 Vorteile des Homebrew Stores:</h3>
+        <ul style="margin-left: 24px; color: var(--text);">
+          <li><strong>Direkt-Download:</strong> Lade Emulatoren, Mediaplayer, FTP-Tools oder das "Apollo Save Tool" direkt über die PS4 herunter.</li>
+          <li><strong>Einfache Installation:</strong> Die Apps werden im Hintergrund heruntergeladen und automatisch auf deinem Dashboard installiert.</li>
+          <li><strong>Updates:</strong> Der Store zeigt dir sofort an, wenn für eines deiner installierten Homebrew-Tools ein Update verfügbar ist.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Tab: Bibliothek verwalten -->
+    <div id="tab-library" class="tab-content">
+      <h1>Bibliothek verwalten & organisieren</h1>
+      <p>Hier lernst du, wie das automatische Sortierungssystem funktioniert und wie du deine Spiele optimal organisieren kannst.</p>
+      
+      <h2>Der Auto-Organizer</h2>
+      <p>Wenn du den "Ordner scannen"-Button klickst, passiert folgendes:</p>
+      <ul>
+        <li>Das Script sucht auf deiner Festplatte nach losen <code>.pkg</code>-Dateien.</li>
+        <li>Anhand des Dateinamens (z.B. <i>Update</i>, <i>Theme</i>, <i>PS2</i>) wird erkannt, um welchen Typ es sich handelt.</li>
+        <li>Spiele werden in Container-Ordner verschoben, in denen Base-Game, Updates und DLCs zusammengefasst werden.</li>
+      </ul>
+      
+      <h2>Themes & Tools</h2>
+      <p>Dateien, die Wörter wie <code>[Theme]</code>, <code>[App]</code> oder <code>[Tool]</code> im Namen tragen, werden automatisch in die Kategorien "Themes" bzw. "Tools" verschoben. Dies hält deine Spiele-Übersicht sauber.</p>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  function switchTab(tabId) {
+    // Hide all tabs
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    // Remove active class from all links
+    document.querySelectorAll('.tab-link').forEach(el => el.classList.remove('active'));
+    
+    // Show selected tab
+    document.getElementById(tabId).classList.add('active');
+    
+    // Set active class on corresponding button
+    event.currentTarget.classList.add('active');
+  }
+</script>
+</body>
+</html>
