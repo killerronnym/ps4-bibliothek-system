@@ -1,0 +1,208 @@
+STEP: 206
+DESCRIPTION: "Add `/api/packages.json` and `/pkg/` endpoints to server.py with API key validation."
+INSTRUCTION: "Add `/api/packages.json` and `/pkg/` endpoints to server.py with API key validation."
+CONTENT:
+"    def do_GET(self):\n        from urllib.parse import urlparse, parse_qs, unquote, quote\n        parsed = urlparse(self.path)\n        params = parse_qs(parsed.query)\n        \n        API_KEY = \"Ronny0070@\"\n        \n        # Protect specific rou
+<truncated 4221 bytes>
+================================================================================
+STEP: 215
+DESCRIPTION: "Add /api/status route to server.py for frontend to get local and remote URLs."
+INSTRUCTION: "Add `/api/status` to `server.py` to get local IP and cloudflared URL."
+CONTENT:
+"        elif self.path.startswith('/api/status'):\n            import socket\n            \n            # Get local IP\n            local_ip = \"127.0.0.1\"\n            try:\n                s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)\n         
+<truncated 988 bytes>
+================================================================================
+STEP: 431
+DESCRIPTION: "Fix TypeError in server.py log_message"
+INSTRUCTION: "Fix log_message in server.py"
+CONTENT:
+"    def log_message(self, format, *args):\n        # Nur API-Aufrufe loggen, statische Dateien ignorieren\n        if len(args) > 0 and isinstance(args[0], str) and '/api/' in args[0]:\n            super().log_message(format, *args)"
+================================================================================
+STEP: 458
+DESCRIPTION: "Allow API key in path for /pkg/ to ensure URL ends with .pkg for PS4 Installer"
+INSTRUCTION: "Modify key extraction to allow it in the path as the first segment after /pkg/"
+CONTENT:
+"        # Protect specific routes\n        if self.path.startswith('/api/packages.json') or self.path.startswith('/pkg/'):\n            key_provided = params.get('key', [''])[0]\n            \n            # Alternativer Weg fuer PS4 Installer: Key im Pfad
+<truncated 407 bytes>
+================================================================================
+STEP: 461
+DESCRIPTION: "Strip API key from rel_path in server.py"
+INSTRUCTION: "Strip API key from rel_path if present in path"
+CONTENT:
+"        elif self.path.startswith('/pkg/'):\n            path_str = parsed.path[5:] # remove /pkg/\n            if path_str.startswith(f\"{API_KEY}/\"):\n                path_str = path_str[len(API_KEY)+1:]\n                \n            rel_path = unquot
+<truncated 505 bytes>
+================================================================================
+STEP: 479
+DESCRIPTION: "Override translate_path in server.py to handle absolute paths in /pkg/ routes correctly"
+INSTRUCTION: "Add translate_path method to PS4SystemHandler to correctly serve absolute files"
+CONTENT:
+"            rel_path = unquote(path_str)\n            file_path = os.path.join(ROOT_DIR, rel_path.replace('/', os.sep))\n            if os.path.exists(file_path) and os.path.isfile(file_path):\n                # Statt super().do_GET() aufzurufen, was den 
+<truncated 1193 bytes>
+================================================================================
+STEP: 482
+DESCRIPTION: "Fix syntax error in server.py"
+INSTRUCTION: "Fix broken block in server.py"
+CONTENT:
+"        elif self.path.startswith('/api/status'):\n            import socket\n            \n            # Get local IP\n            local_ip = \"127.0.0.1\"\n            try:\n                s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)\n         
+<truncated 601 bytes>
+================================================================================
+STEP: 491
+DESCRIPTION: "Fix syntax error in server.py"
+INSTRUCTION: "Fix broken api/status block"
+CONTENT:
+"        elif self.path.startswith('/api/status'):\n            import socket\n            \n            # Get local IP\n            local_ip = \"127.0.0.1\"\n            try:\n                s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)\n         
+<truncated 1187 bytes>
+================================================================================
+STEP: 533
+DESCRIPTION: "Add /api/send-install proxy to server.py to avoid CORS issues when talking to PS4"
+INSTRUCTION: "Add /api/send-install endpoint that proxies the POST request to the PS4"
+CHUNKS:
+"[{\"AllowMultiple\":false,\"EndLine\":230,\"ReplacementContent\":\"                \\\"local_ip\\\": local_ip,\\n                \\\"port\\\": PORT,\\n                \\\"remote_url\\\": remote_tunnel_url\\n            })\\n        else:\\n            super().do_GET()\\n\\n    def \n<truncated 1730 bytes>"
+================================================================================
+STEP: 539
+DESCRIPTION: "Add do_POST to server.py to proxy installation requests"
+INSTRUCTION: "Add do_POST method and /api/send-install endpoint"
+CONTENT:
+"    def translate_path(self, path):\n        if hasattr(self, 'custom_file_path') and self.custom_file_path:\n            return self.custom_file_path\n        return super().translate_path(path)\n\n    def do_POST(self):\n        from urllib.parse import
+<truncated 1383 bytes>
+================================================================================
+STEP: 686
+DESCRIPTION: "Change HTTPServer to ThreadingHTTPServer in server.py to prevent single-thread deadlocks during installation"
+INSTRUCTION: "Use ThreadingHTTPServer instead of HTTPServer"
+CONTENT:
+"def run():\n    from http.server import ThreadingHTTPServer\n    print(f\"Starte PS4 System Server auf http://localhost:{PORT}\")\n    server_address = ('', PORT)\n    httpd = ThreadingHTTPServer(server_address, PS4SystemHandler)\n    httpd.serve_forever(
+<truncated 2 bytes>
+================================================================================
+STEP: 791
+DESCRIPTION: "Fix silent server crashes caused by sys.stderr throwing OSError when started in background"
+INSTRUCTION: "Disable sys.stderr logging in log_message to prevent crashes"
+CONTENT:
+"    def log_message(self, format, *args):\n        # Alle Logs deaktivieren, da sys.stderr.write im Hintergrundmodus abstuerzt\n        pass"
+================================================================================
+STEP: 815
+DESCRIPTION: "Support decoding base64 paths for PKG files so the PS4 Remote Package Installer does not crash on special characters"
+INSTRUCTION: "Parse Base64 paths for PKG endpoints"
+CONTENT:
+"            if path_str.startswith(\"b64/\"):\n                b64_str = path_str[4:]\n                if b64_str.endswith(\".pkg\"):\n                    b64_str = b64_str[:-4]\n                import base64\n                try:\n                    rel
+<truncated 351 bytes>
+================================================================================
+STEP: 851
+DESCRIPTION: "Remove @ symbol from API Key which breaks PS4 URL parsers"
+INSTRUCTION: "Change Ronny0070@ to Ronny0070"
+CONTENT:
+"        API_KEY = \"Ronny0070\""
+================================================================================
+STEP: 869
+DESCRIPTION: "Remove API key requirement from server to simplify the URL for the PS4"
+INSTRUCTION: "Remove API Key requirement completely for /pkg/ routes"
+CONTENT:
+"        # The API key was removed to ensure maximum compatibility with the PS4.\n        # Only require key for packages.json if exposed, or not at all.\n        if self.path.startswith('/api/packages.json'):\n            # Wir lassen packages.json vorers
+<truncated 103 bytes>
+================================================================================
+STEP: 875
+DESCRIPTION: "Remove API Key validation completely to simplify routing"
+INSTRUCTION: "Remove API Key validation for pkg routes"
+CONTENT:
+"        # No API Key validation required for local network\n        pass"
+================================================================================
+STEP: 881
+DESCRIPTION: "Remove API Key stripping since we removed the key"
+INSTRUCTION: "Remove API Key check"
+CONTENT:
+"            # No API Key string removal"
+================================================================================
+STEP: 908
+DESCRIPTION: "Implement Range header support for PS4 pkg downloads. The PS4 RPI requires HTTP 206 Partial Content support, which SimpleHTTPRequestHandler lacks."
+INSTRUCTION: "Use a custom method to serve files with Range support"
+CONTENT:
+"            if os.path.exists(file_path) and os.path.isfile(file_path):\n                self.serve_file_with_range(file_path)\n            else:\n                self.send_error_response(404, \"File not found\")"
+================================================================================
+STEP: 911
+DESCRIPTION: "Add custom logic to support HTTP Range requests for PS4 downloads"
+INSTRUCTION: "Insert serve_file_with_range method"
+CONTENT:
+"    def serve_file_with_range(self, file_path):\n        import os\n        import re\n        \n        file_size = os.path.getsize(file_path)\n        range_header = self.headers.get('Range', None)\n        \n        start = 0\n        end = file_size -
+<truncated 1597 bytes>
+================================================================================
+STEP: 929
+DESCRIPTION: "Increase PS4 timeout to 60 seconds. The PS4 HDD takes up to 30 seconds to allocate space for large 50GB games before responding."
+INSTRUCTION: "Increase timeout to 60"
+CONTENT:
+"                # Erhöhe Timeout auf 60 Sekunden! Bei 50GB Spielen braucht die PS4-Festplatte\n                # oft 20-30 Sekunden, um den Speicherplatz zu reservieren, bevor sie antwortet!\n                with urllib.request.urlopen(req, timeout=60) a
+<truncated 60 bytes>
+================================================================================
+STEP: 1055
+DESCRIPTION: "Add a new API endpoint in the python server to trigger a background FTP backup of PS4 save games"
+INSTRUCTION: "Add /api/backup-saves route"
+CONTENT:
+"        elif self.path.startswith('/api/backup-saves'):\n            try:\n                content_length = int(self.headers.get('Content-Length', 0))\n                post_data = self.rfile.read(content_length)\n                data = json.loads(post_dat
+<truncated 3188 bytes>
+================================================================================
+STEP: 1085
+DESCRIPTION: "Update backup task to map CUSA IDs to game names and attach cover arts"
+INSTRUCTION: "Replace backup_task with smart CUSA mapper"
+CONTENT:
+"                import threading\n                def backup_task(ip):\n                    from ftplib import FTP\n                    import os\n                    import datetime\n                    import json\n                    import re\n       
+<truncated 5630 bytes>
+================================================================================
+STEP: 1112
+DESCRIPTION: "Remove timestamp directory from savegame backups so each game save gets its own folder and card in the dashboard"
+INSTRUCTION: "Remove datetime folder from backup_dir"
+CONTENT:
+"                    import shutil\n                    \n                    backup_dir = os.path.join(ROOT_DIR, \"Savegame_Backups\")\n                    os.makedirs(backup_dir, exist_ok=True)"
+================================================================================
+STEP: 1226
+DESCRIPTION: "Add /api/ps4-status route to check PS4 connectivity for FTP and RPI"
+INSTRUCTION: "Add /api/ps4-status POST route in server.py"
+CONTENT:
+"        elif self.path == '/api/ps4-status':\n            try:\n                content_length = int(self.headers.get('Content-Length', 0))\n                post_data = self.rfile.read(content_length)\n                data = json.loads(post_data)\n       
+<truncated 1154 bytes>
+================================================================================
+STEP: 1277
+DESCRIPTION: "Add /api/ps4-storage endpoint in server.py to scan game folders and calculate free space"
+INSTRUCTION: "Add /api/ps4-storage route"
+CONTENT:
+"        elif self.path == '/api/ps4-storage':\n            try:\n                content_length = int(self.headers.get('Content-Length', 0))\n                post_data = self.rfile.read(content_length)\n                data = json.loads(post_data)\n      
+<truncated 2658 bytes>
+================================================================================
+STEP: 1283
+DESCRIPTION: "Add /api/ps4-storage endpoint in server.py"
+INSTRUCTION: "Add /api/ps4-storage POST endpoint"
+CONTENT:
+"        elif self.path == '/api/ps4-storage':\n            try:\n                content_length = int(self.headers.get('Content-Length', 0))\n                post_data = self.rfile.read(content_length)\n                data = json.loads(post_data)\n      
+<truncated 2886 bytes>
+================================================================================
+STEP: 1310
+DESCRIPTION: "Add drive_type to /api/ps4-storage to scan either internal or external PS4 drives"
+INSTRUCTION: "Update ps4-storage endpoint to handle internal vs external"
+CONTENT:
+"        elif self.path == '/api/ps4-storage':\n            try:\n                content_length = int(self.headers.get('Content-Length', 0))\n                post_data = self.rfile.read(content_length)\n                data = json.loads(post_data)\n      
+<truncated 3243 bytes>
+================================================================================
+STEP: 1367
+DESCRIPTION: "Add ext1 and ext2 drive types to /api/ps4-storage to support two external drives"
+INSTRUCTION: "Update drive_type logic in server.py"
+CONTENT:
+"                    if drive_type == \"internal\":\n                        scan_dir('/user/app')\n                        scan_dir('/user/patch')\n                        scan_dir('/user/addcont')\n                    elif drive_type == \"ext1\":\n      
+<truncated 543 bytes>
+================================================================================
+STEP: 1388
+DESCRIPTION: "Add /api/ps4-storage-all endpoint in server.py to scan all drives at once and detect disconnected drives"
+INSTRUCTION: "Update ps4-storage endpoint to ps4-storage-all"
+CONTENT:
+"        elif self.path == '/api/ps4-storage-all':\n            try:\n                content_length = int(self.headers.get('Content-Length', 0))\n                post_data = self.rfile.read(content_length)\n                data = json.loads(post_data)\n  
+<truncated 4218 bytes>
+================================================================================
+STEP: 1535
+DESCRIPTION: "Collect installed CUSA IDs from PS4 and return them in the /api/ps4-storage-all endpoint"
+INSTRUCTION: "Update get_dir_size to collect installed CUSA IDs"
+CONTENT:
+"                    installed_cusas = set()\n                    \n                    def get_dir_size(paths):\n                        total_size = 0\n                        found_any = False\n                        \n                        def scan_
+<truncated 1493 bytes>
+================================================================================
+STEP: 1538
+DESCRIPTION: "Add installed_cusas to the JSON response in server.py"
+INSTRUCTION: "Update results dictionary to include installed_cusas"
+CONTENT:
+"                    results[\"installed_cusas\"] = list(installed_cusas)\n                        \n                    ftp.quit()\n                    \n                    self.send_json_response(results)"
+================================================================================

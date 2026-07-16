@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+
+# Konfiguration (Nutzer-Spezifisch)
+config/config.json
+
+# Datenbanken & Cache
+db/*.json
+db/*.js
+cache/
+!db/.gitkeep
+!cache/.gitkeep
+
+# System/Logs/Downloads
+PS4_System/
+*.log

@@ -1,0 +1,4063 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PS4 Bibliothek & Manager</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="../db/ps4_sizes.js"></script>
+<style>
+  :root {
+    --bg: #080b11;
+    --panel: #0f131a;
+    --panel-hover: #151a24;
+    --panel-header: #121720;
+    --line: #1e2533;
+    --line-active: #2b364a;
+    --text: #f1f3f5;
+    --text-muted: #868e96;
+    
+    /* PS Accent Colors */
+    --ps-blue: #0072ce;
+    --ps-blue-glow: rgba(0, 114, 206, 0.35);
+    --ps-teal: #00f0ff;
+    --ps-teal-glow: rgba(0, 240, 255, 0.15);
+    --ps-gold: #e2b13c;
+    --ps-red: #ff5252;
+    
+    --radius: 12px;
+    --radius-sm: 8px;
+    --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  * { 
+    box-sizing: border-box; 
+    margin: 0; 
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image: 
+      radial-gradient(circle at 0% 0%, rgba(0, 114, 206, 0.08) 0%, transparent 50%),
+      radial-gradient(circle at 100% 100%, rgba(0, 240, 255, 0.05) 0%, transparent 50%);
+  }
+
+  .mono { 
+    font-family: 'JetBrains Mono', monospace; 
+  }
+
+  /* Header Section */
+  header {
+    background: rgba(15, 19, 26, 0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    padding: 20px 0;
+  }
+
+  .header-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .logo-area {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, var(--ps-blue), var(--ps-teal));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-family: 'Space Grotesk', sans-serif;
+    color: #000;
+    font-size: 18px;
+    box-shadow: 0 0 15px var(--ps-blue-glow);
+  }
+
+  .logo-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    background: linear-gradient(to right, #fff, #b0c4de);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .logo-subtitle {
+    font-size: 11px;
+    color: var(--ps-blue);
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-top: -2px;
+  }
+
+  /* Search & Filters */
+  .search-controls {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .search-box-wrapper {
+    position: relative;
+    flex: 1;
+    min-width: 280px;
+  }
+
+  .search-box-wrapper svg {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 18px;
+    height: 18px;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+
+  #search-input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 12px 16px 12px 42px;
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+    transition: var(--transition);
+  }
+
+  #search-input:focus {
+    border-color: var(--ps-blue);
+    box-shadow: 0 0 0 3px var(--ps-blue-glow);
+  }
+
+  .sort-wrapper {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  select {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 12px 32px 12px 16px;
+    border-radius: var(--radius);
+    outline: none;
+    font-size: 14px;
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23868e96'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px;
+    transition: var(--transition);
+  }
+
+  select:focus {
+    border-color: var(--ps-blue);
+  }
+
+  /* Global Stats Banner */
+  .stats-banner {
+    max-width: 1400px;
+    margin: 24px auto 0;
+    padding: 0 24px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+  }
+
+  .stat-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: var(--transition);
+  }
+
+  .stat-card:hover {
+    border-color: var(--line-active);
+    transform: translateY(-2px);
+  }
+
+  .stat-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--ps-blue);
+  }
+
+  .stat-data {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .stat-val {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .stat-lbl {
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 2px;
+  }
+
+  /* Category Tabs + Filter Chips */
+  .filter-container {
+    max-width: 1400px;
+    margin: 16px auto 0;
+    padding: 0 24px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .filter-chip {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    color: var(--text-muted);
+    cursor: pointer;
+    user-select: none;
+    transition: var(--transition);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .filter-chip:hover {
+    color: var(--text);
+    border-color: var(--line-active);
+  }
+
+  .filter-chip.active {
+    background: rgba(0, 114, 206, 0.12);
+    border-color: var(--ps-blue);
+    color: #8da4ff;
+  }
+
+  /* Themes chip has its own purple accent */
+  .filter-chip.chip-theme.active {
+    background: rgba(144, 0, 208, 0.15);
+    border-color: #9c27b0;
+    color: #e040fb;
+  }
+  .filter-chip.chip-theme:hover {
+    border-color: #9c27b0;
+    color: #e040fb;
+  }
+
+  /* Favoriten chip – goldener Akzent */
+  .filter-chip.chip-fav.active {
+    background: rgba(234, 179, 8, 0.15);
+    border-color: #eab308;
+    color: #fde047;
+  }
+  .filter-chip.chip-fav:hover {
+    border-color: #eab308;
+    color: #fde047;
+  }
+
+  /* Stern-Button auf jeder Karte */
+  .star-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.55);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 5;
+    transition: var(--transition);
+    backdrop-filter: blur(4px);
+    color: rgba(255,255,255,0.35);
+    padding: 0;
+  }
+  .star-btn:hover { color: #eab308; transform: scale(1.15); }
+  .star-btn.fav   { color: #eab308; }
+  .star-btn.fav svg { filter: drop-shadow(0 0 4px #eab308); }
+
+  /* Scan-Zeit im Stats-Banner */
+  .scan-info-bar {
+    max-width: 1400px;
+    margin: 8px auto 0;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .scan-info-bar .scan-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: #22c55e;
+    flex-shrink: 0;
+    animation: pulse-dot 2s infinite;
+  }
+  @keyframes pulse-dot {
+    0%,100% { opacity:1; }
+    50%      { opacity:0.3; }
+  }
+  .scan-info-bar .scan-unknown {
+    margin-left: auto;
+    color: #f97316;
+    cursor: pointer;
+    text-decoration: underline dotted;
+  }
+  .scan-info-bar .scan-unknown:hover { color: #fb923c; }
+
+  .chip-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Content Grid */
+  main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 24px 24px 80px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 20px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    transition: var(--transition);
+    position: relative;
+  }
+
+  .card:hover {
+    transform: translateY(-4px);
+    border-color: var(--ps-blue);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+  }
+
+  .cover-container {
+    aspect-ratio: 3/4;
+    position: relative;
+    background: #0b0e14;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .cover-container img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.4s ease;
+  }
+
+  .card:hover .cover-container img {
+    transform: scale(1.05);
+  }
+
+  .cover-fallback {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    height: 100%;
+    padding: 12px;
+    text-align: center;
+  }
+
+  .cover-fallback-initials {
+    width: 50px;
+    height: 50px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #182232, #101622);
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 20px;
+    color: var(--ps-teal);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+  }
+
+  .cover-fallback-text {
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .card-badge {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    font-weight: 600;
+    padding: 4px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    backdrop-filter: blur(8px);
+    z-index: 2;
+  }
+
+  .badge-spiel   { background: rgba(0, 114, 206, 0.25); color: #7ec4ff; border: 1px solid rgba(0, 114, 206, 0.4); }
+  .badge-tool    { background: rgba(226, 177, 60, 0.2); color: #ffe293; border: 1px solid rgba(226, 177, 60, 0.35); }
+  .badge-pkgtool { background: rgba(249, 115, 22, 0.2); color: #fdba74; border: 1px solid rgba(249, 115, 22, 0.35); }
+  .badge-dup     { background: rgba(255, 82, 82, 0.2); color: #ffadad; border: 1px solid rgba(255, 82, 82, 0.35); }
+  .badge-save    { background: rgba(134, 142, 150, 0.2); color: #e2e2e2; border: 1px solid rgba(134, 142, 150, 0.35); }
+  .badge-mod     { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+
+  .card-size-badge {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    background: rgba(0, 0, 0, 0.7);
+    color: #fff;
+    padding: 2px 6px;
+    border-radius: 4px;
+    z-index: 2;
+  }
+
+  .card-meta {
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1;
+  }
+
+  .card-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: var(--text);
+    word-break: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    height: 34px;
+  }
+
+  .card-info {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+    margin-top: auto;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255,255,255,0.03);
+  }
+
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+  }
+
+  /* Details Drawer (Side Panel) */
+  .drawer-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    opacity: 0;
+    pointer-events: none;
+    transition: var(--transition);
+  }
+
+  .drawer-overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .drawer {
+    position: fixed;
+    top: 0;
+    right: -480px;
+    width: 100%;
+    max-width: 480px;
+    height: 100vh;
+    background: var(--panel);
+    border-left: 1px solid var(--line);
+    box-shadow: -10px 0 30px rgba(0,0,0,0.5);
+    z-index: 1001;
+    display: flex;
+    flex-direction: column;
+    transition: var(--transition);
+  }
+
+  .drawer.open {
+    right: 0;
+  }
+
+  .drawer-header {
+    padding: 20px;
+    background: var(--panel-header);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .drawer-header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .drawer-header-left {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+  }
+
+  .drawer-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+
+  .drawer-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .btn-explorer {
+    background: rgba(0, 240, 120, 0.08);
+    color: #4ade80;
+    border: 1px solid rgba(74, 222, 128, 0.3);
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+    transition: var(--transition);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+  }
+
+  .btn-explorer:hover {
+    background: rgba(74, 222, 128, 0.15);
+    border-color: #4ade80;
+    box-shadow: 0 0 12px rgba(74, 222, 128, 0.2);
+  }
+
+  .btn-copy-path {
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-muted);
+    border: 1px solid var(--line);
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+    transition: var(--transition);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+  }
+
+  .btn-copy-path:hover {
+    color: var(--text);
+    border-color: var(--line-active);
+    background: rgba(255, 255, 255, 0.07);
+  }
+
+  .drawer-close {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
+    flex-shrink: 0;
+  }
+
+  .drawer-close:hover {
+    color: var(--text);
+    background: rgba(255,255,255,0.05);
+  }
+
+  .drawer-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .detail-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .detail-section-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 4px;
+  }
+
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    padding: 4px 0;
+  }
+
+  .detail-row span:last-child {
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .file-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 400px;
+    overflow-y: auto;
+    padding-right: 6px;
+  }
+
+  .file-item {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+  }
+
+  .file-item.pkg-file {
+    border-left: 3px solid var(--ps-blue);
+    background: rgba(0, 114, 206, 0.02);
+  }
+
+  .file-name {
+    word-break: break-all;
+    font-weight: 500;
+    color: #e0e0e0;
+  }
+
+  .file-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* Scrollbar styling */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--bg);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--line);
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--line-active);
+  }
+
+  /* Footer */
+  footer {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 24px 40px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-muted);
+    border-top: 1px solid var(--line);
+    padding-top: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  footer a {
+    color: var(--ps-blue);
+    text-decoration: none;
+  }
+
+  footer a:hover {
+    text-decoration: underline;
+  }
+
+  /* Kopiervorgang & Multi-Auswahl Styles */
+  .card.selected {
+    border-color: var(--ps-blue);
+    box-shadow: 0 0 15px rgba(0, 114, 206, 0.3);
+    background: rgba(0, 114, 206, 0.03);
+  }
+
+  .card-select-checkbox {
+    position: relative;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px solid rgba(255, 255, 255, 0.25);
+    cursor: pointer;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .card-select-checkbox:hover {
+    border-color: var(--ps-blue);
+    background: rgba(0, 114, 206, 0.1);
+    transform: scale(1.1);
+  }
+
+  .card.selected .card-select-checkbox {
+    background: var(--ps-blue);
+    border-color: var(--ps-blue);
+  }
+
+  .card-select-checkbox svg {
+    width: 10px;
+    height: 10px;
+    color: #fff;
+    opacity: 0;
+    transition: var(--transition);
+  }
+
+  .card.selected .card-select-checkbox svg {
+    opacity: 1;
+  }
+
+  .selection-bar {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(120px);
+    width: calc(100% - 48px);
+    max-width: 900px;
+    background: rgba(11, 15, 23, 0.95);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--ps-blue);
+    border-radius: 16px;
+    padding: 20px 24px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.15), opacity 0.3s ease;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .selection-bar.visible {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .selection-bar-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .selection-count {
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    color: #fff;
+  }
+
+  .selection-controls {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .destination-input {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: #fff;
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    min-width: 260px;
+    flex: 1;
+  }
+
+  .destination-input:focus {
+    border-color: var(--ps-blue);
+    outline: none;
+  }
+
+  .btn-primary {
+    background: var(--ps-blue);
+    color: #fff;
+    border: none;
+    padding: 10px 18px;
+    border-radius: var(--radius-sm);
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: var(--transition);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: #005bb5;
+    box-shadow: 0 0 12px rgba(0, 114, 206, 0.5);
+  }
+
+  .btn-primary:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary {
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-muted);
+    border: 1px solid var(--line);
+    padding: 10px 18px;
+    border-radius: var(--radius-sm);
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+
+  .btn-secondary:hover {
+    color: #fff;
+    border-color: var(--line-active);
+    background: rgba(255, 255, 255, 0.08);
+  }
+
+  .progress-area {
+    margin-top: 4px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .progress-bg {
+    width: 100%;
+    height: 8px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, var(--ps-blue), var(--ps-teal));
+    transition: width 0.3s ease;
+  }
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+
+  .log-console {
+    background: #06080c;
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: #a5b4fc;
+    max-height: 110px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    margin-top: 6px;
+    scrollbar-width: thin;
+  }
+
+  .api-btn {
+    background: rgba(0, 114, 206, 0.12);
+    color: #8da4ff;
+    border: 1px solid rgba(0, 114, 206, 0.3);
+    padding: 8px 16px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 600;
+    font-size: 12px;
+    transition: var(--transition);
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .api-btn:hover {
+    background: rgba(0, 114, 206, 0.22);
+    border-color: var(--ps-blue);
+    color: #fff;
+  }
+
+  /* File list badging inside drawer */
+  .file-badge-container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .file-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  .file-badge-type { background: rgba(0, 229, 255, 0.1); color: #7ef2ff; border: 1px solid rgba(0, 229, 255, 0.25); }
+  .file-badge-ver { background: rgba(168, 85, 247, 0.1); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.25); }
+  .file-badge-cusa { background: rgba(236, 72, 153, 0.1); color: #fbcfe8; border: 1px solid rgba(236, 72, 153, 0.25); }
+
+  .drawer-file-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .copy-path-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
+  }
+
+  .copy-path-btn:hover {
+    color: #fff;
+    background: rgba(255,255,255,0.06);
+  }
+
+  .badge-ps2 {
+    background: rgba(30, 60, 114, 0.2);
+    color: #64b5f6;
+    border: 1px solid rgba(30, 60, 114, 0.5);
+  }
+  .badge-design {
+    background: rgba(144, 0, 208, 0.2);
+    color: #e040fb;
+    border: 1px solid rgba(144, 0, 208, 0.5);
+  }
+
+  /* PS2 Cover Fallback Style */
+  .cover-ps2 {
+    background: linear-gradient(135deg, #050b1a 0%, #10255c 100%) !important;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 12px;
+    border: 1px solid rgba(255,255,255,0.08);
+    font-family: 'Space Grotesk', sans-serif;
+    color: #fff;
+    text-align: center;
+    height: 100%;
+    box-sizing: border-box;
+    position: relative;
+    overflow: hidden;
+  }
+  .cover-ps2::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: radial-gradient(circle at center, transparent 30%, rgba(0,0,0,0.4) 100%);
+    pointer-events: none;
+  }
+  .ps2-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid rgba(255,255,255,0.25);
+    padding-bottom: 6px;
+    position: relative;
+    z-index: 2;
+  }
+  .ps2-logo-text {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: #fff;
+    text-transform: uppercase;
+  }
+  .ps2-dvd-logo {
+    font-size: 7px;
+    font-weight: bold;
+    background: #fff;
+    color: #050b1a;
+    padding: 1px 3px;
+    border-radius: 2px;
+    letter-spacing: 0.5px;
+  }
+  .ps2-body {
+    flex-grow: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 4px;
+    position: relative;
+    z-index: 2;
+  }
+  .ps2-title {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.35;
+    text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+    word-break: break-word;
+    color: #e2e8f0;
+  }
+  .ps2-footer {
+    border-top: 1px solid rgba(255,255,255,0.12);
+    padding-top: 6px;
+    font-size: 8px;
+    letter-spacing: 2.5px;
+    color: rgba(255,255,255,0.45);
+    text-transform: uppercase;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* Design/Theme Fallback Style */
+  .cover-design {
+    background: linear-gradient(135deg, #2e0854 0%, #63088c 100%) !important;
+    padding: 12px;
+    color: #fff;
+    box-sizing: border-box;
+    height: 100%;
+    position: relative;
+  }
+  .design-preview-bg {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+    border: 1px dashed rgba(255,255,255,0.2);
+    padding: 10px;
+    box-sizing: border-box;
+    border-radius: 6px;
+    background: rgba(0,0,0,0.15);
+  }
+  .design-ui-dots {
+    font-size: 9px;
+    text-align: left;
+    color: rgba(255,255,255,0.4);
+    letter-spacing: 2px;
+  }
+  .design-title {
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    word-break: break-word;
+    color: #f1f5f9;
+    line-height: 1.3;
+  }
+  .design-badge {
+    align-self: center;
+    font-size: 8px;
+    font-weight: 700;
+    background: rgba(255,255,255,0.1);
+    padding: 2px 6px;
+    border-radius: 20px;
+    border: 1px solid rgba(255,255,255,0.3);
+    letter-spacing: 1px;
+    color: #e040fb;
+  }
+  
+  /* PS4 Connect Modal Styles */
+  .ps4-modal {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 24px;
+    z-index: 1005; /* Erhoeht damit es ueber dem Drawer-Overlay liegt */
+    width: 90%;
+    max-width: 600px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+  }
+  .ps4-modal.open {
+    display: block;
+  }
+  .ps4-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 12px;
+  }
+  .ps4-modal-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--ps-blue);
+  }
+  .ps4-url-box {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--line);
+    padding: 12px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .ps4-url-info {
+    flex: 1;
+  }
+  .ps4-url-label {
+    font-size: 11px;
+    color: var(--ps-blue);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .ps4-url-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    word-break: break-all;
+    color: #fff;
+  }
+  .qr-code-img {
+    width: 100px;
+    height: 100px;
+    background: #fff;
+    padding: 4px;
+    border-radius: 8px;
+    margin-left: 16px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-container">
+    <div class="header-top">
+      <div class="logo-area">
+        <div class="logo-icon">P</div>
+        <div>
+          <div class="logo-title">PS4 Bibliothek</div>
+          <div class="logo-subtitle">Speicher & Ordner-Manager</div>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 16px;">
+        <div id="scan-info" class="mono" style="font-size: 11px; color: var(--text-muted); display: none;">
+          Lade Datenbank...
+        </div>
+        <a href="PS4_CleanUp.html" class="api-btn" style="background: rgba(244, 63, 94, 0.1); border-color: #f43f5e; color: #fff; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+          <svg style="width:14px;height:14px;color:#f43f5e;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+          </svg>
+          PS4 Aufräumen
+        </a>
+        <button id="settings-open-btn" class="api-btn" style="background: rgba(255, 255, 255, 0.1); border-color: var(--line); color: #fff;">
+          <svg style="width:14px;height:14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+          </svg>
+          Einstellungen
+        </button>
+        <button id="ps4-connect-btn" class="api-btn" style="background: rgba(0, 114, 206, 0.2); border-color: var(--ps-blue); color: #fff;">
+          <svg style="width:14px;height:14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 14.25h13.5m-13.5 0a3 3 0 01-3-3m3 3a3 3 0 100 6h13.5a3 3 0 100-6m-16.5-3a3 3 0 013-3h13.5a3 3 0 013 3m-19.5 0a4.5 4.5 0 01.9-2.7L5.737 5.1a3.375 3.375 0 012.7-1.35h7.126c1.062 0 2.062.5 2.7 1.35l2.587 3.45a4.5 4.5 0 01.9 2.7m0 0a3 3 0 01-3 3m0 3h.008v.008h-.008v-.008zm0-6h.008v.008h-.008v-.008zm-3 6h.008v.008h-.008v-.008zm0-6h.008v.008h-.008v-.008z"></path>
+          </svg>
+          PS4 Verbinden
+        </button>
+      </div>
+    </div>
+
+    <div class="search-controls">
+      <div class="search-box-wrapper">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+        </svg>
+        <input id="search-input" type="text" placeholder="Spiele, Ordner oder Dateien suchen..." autocomplete="off">
+      </div>
+      
+      <div class="sort-wrapper">
+        <select id="sort-select">
+          <option value="name-asc">Name (A-Z)</option>
+          <option value="name-desc">Name (Z-A)</option>
+          <option value="size-desc">Größe (Absteigend)</option>
+          <option value="size-asc">Größe (Aufsteigend)</option>
+          <option value="pkg-desc">PKGs (Meiste zuerst)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Global Stats Banner -->
+<div class="stats-banner" id="stats-banner">
+  <div class="stat-card">
+    <div class="stat-icon">
+      <svg style="width:20px;height:20px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75m16.5 0v3.75"></path>
+      </svg>
+    </div>
+    <div class="stat-data">
+      <span class="stat-val" id="stat-total-size">- GB</span>
+      <span class="stat-lbl">Gesamtspeicher</span>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon">
+      <svg style="width:20px;height:20px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z"></path>
+      </svg>
+    </div>
+    <div class="stat-data">
+      <span class="stat-val" id="stat-total-folders">-</span>
+      <span class="stat-lbl">Ordner</span>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon">
+      <svg style="width:20px;height:20px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z"></path>
+      </svg>
+    </div>
+    <div class="stat-data">
+      <span class="stat-val" id="stat-total-pkgs">-</span>
+      <span class="stat-lbl">PKG Dateien</span>
+    </div>
+  </div>
+
+  <div class="stat-card">
+    <div class="stat-icon">
+      <svg style="width:20px;height:20px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 002 2h2a2 2 0 002-2z"></path>
+      </svg>
+    </div>
+    <div class="stat-data">
+      <span class="stat-val" id="stat-avg-size">- GB</span>
+      <span class="stat-lbl">ø Größe pro Spiel</span>
+    </div>
+  </div>
+</div>
+
+<!-- Scan Info Bar -->
+<div class="scan-info-bar" id="scan-info-bar">
+  <span class="scan-dot"></span>
+  <span id="scan-generated-text">Datenbank wird geladen...</span>
+  <span class="scan-unknown" id="scan-unknown-btn" style="display:none;" onclick="showUnknown()"></span>
+</div>
+
+<!-- Filter Chips -->
+<div class="filter-container" id="filter-chips"></div>
+
+<main>
+  <div class="grid" id="game-grid"></div>
+</main>
+
+<!-- PS4 Connect Modal -->
+<div class="ps4-modal" id="ps4-modal">
+  <div class="ps4-modal-header">
+    <div class="ps4-modal-title">🎮 Mit PS4 verbinden</div>
+    <button class="drawer-close" onclick="document.getElementById('ps4-modal').classList.remove('open'); document.getElementById('drawer-overlay').classList.remove('open');">
+      <svg style="width:24px;height:24px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+      </svg>
+    </button>
+  </div>
+  
+  <p style="color: var(--text-muted); font-size: 13px; margin-bottom: 20px; line-height: 1.5;">
+    Öffne den <b>Internetbrowser deiner PS4</b> und tippe diese Adresse ein (am besten als Lesezeichen speichern). Dort öffnet sich dein eigener Appstore, aus dem du Spiele direkt mit einem Klick auf die Konsole installieren kannst!
+  </p>
+
+  <div class="ps4-url-box">
+    <div class="ps4-url-info">
+      <div class="ps4-url-label">Lokale URL (Im gleichen WLAN)</div>
+      <div class="ps4-url-value" id="ps4-local-url">Lade...</div>
+    </div>
+    <img id="ps4-local-qr" class="qr-code-img" src="" alt="QR Code Lokal" style="display: none;">
+  </div>
+
+  <div class="ps4-url-box" id="ps4-remote-box" style="display: none;">
+    <div class="ps4-url-info">
+      <div class="ps4-url-label">Remote URL (Fernzugriff)</div>
+      <div class="ps4-url-value" id="ps4-remote-url">Lade...</div>
+    </div>
+    <img id="ps4-remote-qr" class="qr-code-img" src="" alt="QR Code Remote" style="display: none;">
+  </div>
+</div>
+
+<!-- Settings Modal -->
+<div class="ps4-modal" id="settings-modal" style="max-height: 85vh; overflow-y: auto; overflow-x: hidden;">
+  <div class="drawer-header-top" style="margin-bottom: 20px; position: sticky; top: -1px; background: var(--panel-bg); z-index: 10; padding: 10px 0; border-bottom: 1px solid var(--line);">
+    <h2 style="margin: 0; font-size: 18px;">⚙️ Einstellungen</h2>
+    <button class="drawer-close" id="settings-close">
+      <svg style="width:24px;height:24px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+    </button>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 20px; padding-bottom: 20px;">
+    
+    <!-- PS4 IP -->
+    <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px; border: 1px solid var(--line);">
+      <h3 style="margin: 0 0 10px 0; font-size: 14px;">PS4 IP-Adresse</h3>
+      <div style="display:flex; gap:10px;">
+        <input type="text" id="global-ps4-ip" placeholder="z.B. 192.168.1.50" style="flex:1; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:var(--radius-sm); padding:10px; font-size:14px; outline:none;">
+        <button id="radar-btn" class="api-btn" style="background: rgba(0, 114, 206, 0.2); border-color: var(--ps-blue); color: #fff;">Radar Ping</button>
+      </div>
+      
+    <!-- Live Radar -->
+      <div id="radar-box" style="margin-top:15px; padding:10px; background:#0f172a; border-radius:6px; border:1px solid #1e293b; font-size:13px; font-family:monospace; display:none;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+          <span style="color:var(--text-muted);">Netzwerk-Status:</span>
+          <span id="radar-status" style="color:#f59e0b;">Scanne...</span>
+        </div>
+        <div style="display:flex; justify-content:space-between; margin-bottom:5px;">
+          <span style="color:var(--text-muted);">Ping Latenz:</span>
+          <span id="radar-ping">-</span>
+        </div>
+        <div style="display:flex; justify-content:space-between;">
+          <span style="color:var(--text-muted);">Letzter Kontakt:</span>
+          <span id="radar-time">-</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bibliotheks-Pfade -->
+    <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px; border: 1px solid var(--line);">
+      <h3 style="margin: 0 0 10px 0; font-size: 14px;">Bibliotheks-Pfade (Verzeichnisse)</h3>
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px; line-height: 1.4;">
+        Hier kannst du die Hauptverzeichnisse festlegen (z.B. <code>E:\PS4_Spiele</code>).
+      </p>
+      <div id="scan-dirs-list" style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
+        <!-- Paths will be rendered here -->
+      </div>
+      <div style="display:flex; gap:10px;">
+        <input type="text" id="new-scan-dir" placeholder="Neuer Pfad..." style="flex:1; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:var(--radius-sm); padding:8px 10px; font-size:13px; outline:none;">
+        <button id="add-scan-dir-btn" class="api-btn" style="background: rgba(16, 185, 129, 0.2); border-color: #10b981; color: #fff;">Hinzufügen</button>
+      </div>
+    </div>
+
+    <!-- Kategorie-Ordner -->
+    <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px; border: 1px solid var(--line);">
+      <h3 style="margin: 0 0 10px 0; font-size: 14px;">Kategorie-Ordner</h3>
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:10px; line-height: 1.4;">
+        Die Namen der Unterordner, in denen deine Spiele liegen. Der Scanner sortiert lose PKGs hier ein und erstellt die Ordner automatisch, falls sie fehlen.
+      </p>
+      
+      <div style="display:flex; flex-direction:column; gap:15px;" id="cat-dirs-container">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <span style="font-size:13px; font-weight:bold; margin-top:4px;">PS4 Spiele:</span>
+            <textarea id="dir_ps4" rows="2" style="width:300px; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:4px; padding:6px; font-size:12px; outline:none; resize:vertical;" placeholder="E:\[Spiele]\PS 4\Playstation 4 Spiele"></textarea>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <span style="font-size:13px; font-weight:bold; margin-top:4px;">PS2 Klassiker:</span>
+            <textarea id="dir_ps2" rows="2" style="width:300px; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:4px; padding:6px; font-size:12px; outline:none; resize:vertical;" placeholder="E:\[Spiele]\PS 4\PS2 - PS4 Ported"></textarea>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <span style="font-size:13px; font-weight:bold; margin-top:4px;">Tools & Apps:</span>
+            <textarea id="dir_tools" rows="2" style="width:300px; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:4px; padding:6px; font-size:12px; outline:none; resize:vertical;" placeholder="E:\[Spiele]\PS 4\Tools"></textarea>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <span style="font-size:13px; font-weight:bold; margin-top:4px;">PKG Tools:</span>
+            <textarea id="dir_pkgtools" rows="2" style="width:300px; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:4px; padding:6px; font-size:12px; outline:none; resize:vertical;" placeholder="E:\[Spiele]\PS 4\PKG Tools"></textarea>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+            <span style="font-size:13px; font-weight:bold; margin-top:4px;">Themes / Designs:</span>
+            <textarea id="dir_themes" rows="2" style="width:300px; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:4px; padding:6px; font-size:12px; outline:none; resize:vertical;" placeholder="E:\[Spiele]\PS 4\Themes"></textarea>
+          </div>
+        </div>
+      </div>
+      <button id="save-cat-dirs-btn" class="api-btn" style="width:100%; margin-top:15px; justify-content:center; background: rgba(16, 185, 129, 0.2); border-color: #10b981; color: #fff;">Pfade speichern</button>
+    </div>
+
+    <!-- Festplatte -->
+    <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px; border: 1px solid var(--line);">
+      <h3 style="margin: 0 0 10px 0; font-size: 14px;">PS4 Festplatten (Speicherplatz)</h3>
+      
+      <div id="drives-container" style="display:flex; flex-direction:column; gap:15px; margin-bottom:15px;">
+        
+        <!-- Internal -->
+        <div class="drive-row">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+            <span style="font-weight:bold; font-size:13px;">Interne Festplatte</span>
+            <div style="display:flex; gap:5px;">
+              <input type="number" id="cap-internal" value="1" style="width:70px; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:4px; padding:4px; font-size:12px; outline:none; text-align:right;">
+              <select id="unit-internal" style="background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:4px; padding:4px; font-size:12px; outline:none;">
+                <option value="GB">GB</option><option value="TB" selected>TB</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px; color:var(--text-muted);">
+            <span id="txt-internal-used">0 GB</span><span id="txt-internal-free">0 GB</span>
+          </div>
+          <div style="width:100%; height:6px; background:#1e293b; border-radius:3px; overflow:hidden;">
+            <div id="bar-internal" style="height:100%; width:0%; background:#10b981; transition: width 0.5s;"></div>
+          </div>
+        </div>
+
+        <!-- Ext 1 -->
+        <div class="drive-row">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+            <span style="font-weight:bold; font-size:13px;">Externe Festplatte 1 (USB0)</span>
+            <div style="display:flex; gap:5px;">
+              <input type="number" id="cap-ext1" value="2" style="width:70px; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:4px; padding:4px; font-size:12px; outline:none; text-align:right;">
+              <select id="unit-ext1" style="background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:4px; padding:4px; font-size:12px; outline:none;">
+                <option value="GB">GB</option><option value="TB" selected>TB</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px; color:var(--text-muted);">
+            <span id="txt-ext1-used">Nicht geprüft</span><span id="txt-ext1-free">...</span>
+          </div>
+          <div style="width:100%; height:6px; background:#1e293b; border-radius:3px; overflow:hidden;">
+            <div id="bar-ext1" style="height:100%; width:0%; background:#10b981; transition: width 0.5s;"></div>
+          </div>
+        </div>
+
+        <!-- Ext 2 -->
+        <div class="drive-row">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+            <span style="font-weight:bold; font-size:13px;">Externe Festplatte 2 (USB1)</span>
+            <div style="display:flex; gap:5px;">
+              <input type="number" id="cap-ext2" value="4" style="width:70px; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:4px; padding:4px; font-size:12px; outline:none; text-align:right;">
+              <select id="unit-ext2" style="background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:4px; padding:4px; font-size:12px; outline:none;">
+                <option value="GB">GB</option><option value="TB" selected>TB</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:3px; color:var(--text-muted);">
+            <span id="txt-ext2-used">Nicht geprüft</span><span id="txt-ext2-free">...</span>
+          </div>
+          <div style="width:100%; height:6px; background:#1e293b; border-radius:3px; overflow:hidden;">
+            <div id="bar-ext2" style="height:100%; width:0%; background:#10b981; transition: width 0.5s;"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <button id="calc-storage-btn" class="api-btn" style="width:100%; justify-content:center; background: rgba(16, 185, 129, 0.2); border-color: #10b981; color: #fff;">Speicherplatz prüfen</button>
+    </div>
+
+    <!-- Datenbank Scanner -->
+    <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px; border: 1px solid var(--line); border-left: 4px solid var(--ps-blue);">
+      <h3 style="margin: 0 0 10px 0; font-size: 14px;">Ordner Scannen & Datenbank aktualisieren</h3>
+      <p style="font-size:12px; color:var(--text-muted); margin-bottom:15px; line-height: 1.4;">
+        Startet den Scanner. Dieser sucht nach neuen Spielen, sortiert lose PKGs in die oben festgelegten Kategorie-Ordner ein und erstellt fehlende Kategorie-Ordner automatisch. <br><b>Hinweis:</b> Es werden niemals Ordner oder Dateien gelöscht!
+      </p>
+      <button id="scan-btn" class="api-btn" style="width: 100%; justify-content: center; display: inline-flex; background: var(--ps-blue); color: #fff; font-size: 15px; padding: 12px; border: none;">
+        <svg style="width:18px;height:18px; margin-right: 8px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"></path></svg>
+        Jetzt Ordner scannen
+      </button>
+    </div>
+
+    <!-- Savegames -->
+    <div style="background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px; border: 1px solid var(--line);">
+      <h3 style="margin: 0 0 10px 0; font-size: 14px;">Savegames verwalten</h3>
+      <button id="backup-saves-btn" class="api-btn" style="width: 100%; justify-content: center; background: rgba(96, 125, 139, 0.2); border-color: var(--badge-save); color: #fff; margin-bottom: 10px;">
+        <svg style="width:14px;height:14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"></path></svg>
+        Savegames analysieren
+      </button>
+      
+      <div style="background: rgba(255,193,7,0.1); border: 1px solid #ffc107; padding: 12px; border-radius: 6px; font-size: 12px; color: #ffd54f; line-height: 1.5;">
+        <b>Wiederherstellen (Auf PS4 kopieren):</b><br>
+        1. Kopiere den Backup-Ordner aus <code>E:\[Spiele]\PS 4\Savegame_Backups</code> auf einen USB-Stick.<br>
+        2. Öffne auf der PS4 das Programm <b>Apollo Save Tool</b> (zu finden unter "PKG Tools").<br>
+        3. Wähle "USB Saves" und kopiere die Spielstände legal und sicher zurück in die PS4 Datenbank!
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Savegame Analyzer Modal -->
+<div class="ps4-modal" id="saves-modal" style="max-width: 800px; width: 90%; max-height: 80vh; overflow-y: auto;">
+  <div class="ps4-modal-header" style="position: sticky; top: 0; background: var(--panel-bg); z-index: 100; padding-bottom: 10px; border-bottom: 1px solid var(--line); margin-bottom: 15px;">
+    <div class="ps4-modal-title">💾 PS4 Savegames Analysator</div>
+    <button class="drawer-close" onclick="document.getElementById('saves-modal').classList.remove('open'); document.getElementById('drawer-overlay').classList.remove('open');">
+      <svg style="width:24px;height:24px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+    </button>
+  </div>
+  
+  <div id="saves-loading" style="text-align: center; padding: 40px; color: var(--ps-blue);">
+    <svg class="spin" style="width:32px;height:32px; margin-bottom: 10px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+    <div>Scanne PS4 Festplatte... Bitte warten!</div>
+  </div>
+
+  <div id="saves-content" style="display: none;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+      <div>
+        <button class="api-btn" id="saves-select-all" style="background: rgba(255,255,255,0.1); font-size: 12px; padding: 6px 12px;">Alle auswählen</button>
+        <button class="api-btn" id="saves-select-none" style="background: rgba(255,255,255,0.1); font-size: 12px; padding: 6px 12px; margin-left: 5px;">Auswahl aufheben</button>
+      </div>
+      <div style="font-size: 13px; color: var(--text-muted);"><span id="saves-count-display">0</span> gefunden</div>
+    </div>
+    
+    <div id="saves-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 15px;">
+    </div>
+    
+    <button id="saves-download-btn" class="api-btn" style="width: 100%; justify-content: center; background: rgba(16, 185, 129, 0.2); border-color: #10b981; color: #fff; margin-top: 20px; font-size: 16px; padding: 12px;">
+      Ausgewählte sichern (0)
+    </button>
+  </div>
+</div>
+
+<!-- Details Drawer -->
+<div class="drawer-overlay" id="drawer-overlay"></div>
+<div class="drawer" id="details-drawer">
+  <div class="drawer-header">
+    <div class="drawer-header-top">
+      <div class="drawer-header-left">
+        <div class="drawer-title" id="drawer-title">Titel</div>
+        <div class="mono" id="drawer-folder-name" style="font-size: 11px; color: var(--text-muted);"></div>
+      </div>
+      <button class="drawer-close" id="drawer-close">
+        <svg style="width:24px;height:24px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+    <!-- Action Buttons: Explorer öffnen & Pfad kopieren -->
+    <div class="drawer-actions">
+      <button class="btn-explorer" id="btn-install-ps4" title="Ausgewähltes Spiel auf die PS4 installieren" style="background: rgba(0, 114, 206, 0.1); border: 1px solid var(--ps-blue); color: #fff;">
+        <svg style="width:15px;height:15px; color: var(--ps-blue);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"></path>
+        </svg>
+        Auf PS4 installieren
+      </button>
+      <button class="btn-explorer" id="btn-open-explorer" title="Ordner im Windows Explorer öffnen">
+        <svg style="width:15px;height:15px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path>
+        </svg>
+        Im Explorer öffnen
+      </button>
+      <button class="btn-copy-path" id="btn-copy-folder-path" title="Ordnerpfad in Zwischenablage kopieren">
+        <svg style="width:15px;height:15px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+        </svg>
+        Pfad kopieren
+      </button>
+      <button class="btn-explorer" id="btn-add-cover" title="Eigenes Cover-Bild für diesen Ordner auswählen" style="background: rgba(234, 179, 8, 0.1); border: 1px solid #eab308; color: #fde047;">
+        <svg style="width:15px;height:15px; color: #eab308;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 15.75l5.159-5.159a2.25 2.25 0 013.182 0l5.159 5.159m-1.5-1.5l1.409-1.409a2.25 2.25 0 013.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 001.5-1.5V6a1.5 1.5 0 00-1.5-1.5H3.75A1.5 1.5 0 002.25 6v12a1.5 1.5 0 001.5 1.5zm10.5-11.25h.008v.008h-.008V8.25zm.375 0a.375.375 0 11-.75 0 .375.375 0 01.75 0z"></path>
+        </svg>
+        Cover hinzufügen
+      </button>
+    </div>
+    
+    <!-- Hidden File Input for Cover Upload -->
+    <input type="file" id="cover-upload-input" accept="image/png, image/jpeg, image/jpg, image/webp" style="display: none;">
+  </div>
+  <div class="drawer-content">
+    <div class="detail-section">
+      <div class="detail-section-title">Übersicht</div>
+      <div class="detail-row">
+        <span>Speicherplatz:</span>
+        <span id="detail-size">-</span>
+      </div>
+      <div class="detail-row">
+        <span>Dateien gesamt:</span>
+        <span id="detail-files">-</span>
+      </div>
+      <div class="detail-row">
+        <span>PKGs gesamt:</span>
+        <span id="detail-pkgs">-</span>
+      </div>
+      <div class="detail-row">
+        <span>Kategorie:</span>
+        <span id="detail-category">-</span>
+      </div>
+    </div>
+
+    <div class="detail-section">
+      <div class="detail-section-title">Dateien im Ordner</div>
+      <div class="file-list" id="detail-file-list">
+        <!-- Dateiliste -->
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Selection Bar -->
+<div id="selection-bar" class="selection-bar">
+  <div class="selection-bar-header">
+    <span class="selection-count" id="selection-count">0 Ordner ausgewählt</span>
+    <button class="drawer-close" id="selection-clear" style="padding: 2px;">
+      <svg style="width:20px;height:20px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+      </svg>
+    </button>
+  </div>
+  <div class="selection-controls">
+    <input id="destination-input" class="destination-input" type="text" value="C:\PS4_Kopiert" placeholder="Zielpfad (z.B. C:\PS4_Spiele)" />
+    <button id="bulk-install-btn" class="btn-primary" style="background: rgba(0, 114, 206, 0.2); border: 1px solid var(--ps-blue); color: #fff;">
+      <svg style="width:16px;height:16px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"></path>
+      </svg>
+      Auf PS4 installieren
+    </button>
+    <button id="copy-btn" class="btn-primary">
+      <svg style="width:16px;height:16px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7v8m0 0l-3-3m3 3l3-3m-9-6a9 9 0 0118 0v0a9 9 0 01-18 0v0z"></path>
+      </svg>
+      Spiele kopieren
+    </button>
+  </div>
+  <div id="progress-area" class="progress-area" style="display: none;">
+    <div class="progress-label">
+      <span id="progress-status">Kopiere...</span>
+      <span id="progress-percent">0%</span>
+    </div>
+    <div class="progress-bg">
+      <div id="progress-fill" class="progress-fill"></div>
+    </div>
+    <div id="log-console" class="log-console"></div>
+  </div>
+</div>
+
+<footer>
+  <div>PS4 Bibliothek & Manager &copy; 2026</div>
+  <div style="font-size: 10px;">
+    Datenbank aktualisieren? Einfach die Datei <code>Run_Scanner.bat</code> im <code>PS4_System</code>-Ordner doppelt anklicken.
+  </div>
+</footer>
+
+<script>
+let database = null;
+let currentFilters = new Set();
+let searchQuery = "";
+let currentSort = "name-asc";
+let activeFolderData = null;
+
+const isLocalhost = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" || window.location.protocol === "file:";
+
+let savePrefsTimeout = null;
+function savePrefsToServer() {
+  if (!isLocalhost) return;
+  if (savePrefsTimeout) clearTimeout(savePrefsTimeout);
+  savePrefsTimeout = setTimeout(() => {
+    const prefs = {
+      ps4_favorites: localStorage.getItem('ps4_favorites'),
+      ps4_free_gb: localStorage.getItem('ps4_free_gb'),
+      ps4_ip: localStorage.getItem('ps4_ip'),
+      ps4_installed_cusas: localStorage.getItem('ps4_installed_cusas'),
+      ps4_cap_internal: localStorage.getItem('ps4_cap_internal'),
+      ps4_unit_internal: localStorage.getItem('ps4_unit_internal'),
+      ps4_cap_ext1: localStorage.getItem('ps4_cap_ext1'),
+      ps4_unit_ext1: localStorage.getItem('ps4_unit_ext1'),
+      ps4_cap_ext2: localStorage.getItem('ps4_cap_ext2'),
+      ps4_unit_ext2: localStorage.getItem('ps4_unit_ext2'),
+      ps4_scan_dirs: localStorage.getItem('ps4_scan_dirs'),
+      ps4_dir_ps4: localStorage.getItem('ps4_dir_ps4'),
+      ps4_dir_ps2: localStorage.getItem('ps4_dir_ps2'),
+      ps4_dir_tools: localStorage.getItem('ps4_dir_tools'),
+      ps4_dir_pkgtools: localStorage.getItem('ps4_dir_pkgtools'),
+      ps4_dir_themes: localStorage.getItem('ps4_dir_themes'),
+      ps4_dir_saves: localStorage.getItem('ps4_dir_saves')
+    };
+    fetch('/api/save-prefs', {
+      method: 'POST',
+      body: JSON.stringify(prefs)
+    }).catch(e => {});
+  }, 500); // 500ms debounce
+}
+
+const originalSetItem = localStorage.setItem;
+localStorage.setItem = function(key, value) {
+  originalSetItem.apply(this, arguments);
+  if (key.startsWith('ps4_')) {
+    savePrefsToServer();
+  }
+};
+
+
+// ── Favoriten (gespeichert in localStorage) ───────────────────
+let favorites = new Set(JSON.parse(localStorage.getItem('ps4_favorites') || '[]'));
+
+function saveFavorites() {
+  localStorage.setItem('ps4_favorites', JSON.stringify([...favorites]));
+}
+
+function toggleFavorite(folderPath, starBtn) {
+  if (favorites.has(folderPath)) {
+    favorites.delete(folderPath);
+    starBtn.classList.remove('fav');
+    starBtn.title = 'Zu Favoriten hinzufügen';
+  } else {
+    favorites.add(folderPath);
+    starBtn.classList.add('fav');
+    starBtn.title = 'Aus Favoriten entfernen';
+  }
+  saveFavorites();
+  // Wenn Favoriten-Filter aktiv: Grid neu rendern
+  if (currentFilters.has('fav')) renderGrid();
+}
+
+// ── Nicht-zugeordnete Einträge anzeigen ───────────────────────
+function showUnknown() {
+  currentFilters.clear();
+  currentFilters.add('unknown');
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  renderGrid();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── Scan-Info-Bar befüllen ────────────────────────────────────
+function updateScanInfo() {
+  if (!database) return;
+  const el = document.getElementById('scan-generated-text');
+  if (database.generated) {
+    el.textContent = `Zuletzt gescannt: ${database.generated}`;
+  }
+  // Unbekannte zählen
+  const unknowns = (database.folders || []).filter(f => checkCategory(f.folder, f.parent) === 'unknown');
+  const btn = document.getElementById('scan-unknown-btn');
+  if (unknowns.length > 0) {
+    btn.style.display = 'inline';
+    btn.textContent = `⚠ ${unknowns.length} nicht zugeordnet`;
+  } else {
+    btn.style.display = 'none';
+  }
+}
+
+// Hilfsfunktion zur Namensbereinigung
+function getCleanDisplayTitle(folderPath) {
+  // Letzten Teil des Pfades nehmen
+  const normalized = folderPath.replace(/\\/g, '/');
+  let name = normalized.includes('/') ? normalized.substring(normalized.lastIndexOf('/') + 1) : normalized;
+  
+  // Dateiendung entfernen
+  if (name.toLowerCase().endsWith('.pkg') || name.toLowerCase().endsWith('.rar')) {
+    name = name.substring(0, name.length - 4);
+  }
+  
+  // Bindestriche und Unterstriche durch Leerzeichen ersetzen
+  name = name.replace(/[-_]/g, ' ');
+  
+  // Title ID extrahieren (z.B. SLES55204 oder SLUS20946 oder CUSA12345) und am Ende in Klammern anzeigen
+  const idMatch = name.match(/(CUSA|SLES|SLUS|SCUS|NPUB|NPEB|UP|EP)\d{5}/i);
+  let titleIdSuffix = "";
+  if (idMatch) {
+    titleIdSuffix = ` (${idMatch[0].toUpperCase()})`;
+    name = name.replace(/(CUSA|SLES|SLUS|SCUS|NPUB|NPEB|UP|EP)\d{5}.*$/i, '');
+  }
+  
+  name = name.trim();
+  if (titleIdSuffix) {
+    name = name + titleIdSuffix;
+  }
+  return name;
+}
+
+// Hilfsfunktion zur Pfad-Generierung mit korrekter URL-Codierung
+// Unterstuetzt absolute Windows-Pfade (z.B. E:\[Spiele]\...) aus ps4_sizes.json
+function getFileUrl(folderPath, relPath) {
+  // Absolute Windows-Pfade: z.B. "E:\[Spiele]\PS 4\PKG Tools\Apollo"
+  // -> Server liefert via "/<Laufwerk>:/<Pfad>" aus
+  const combined = folderPath.replace(/\\/g, '/') + '/' + (relPath || '').replace(/\\/g, '/');
+  // Absolute Pfade haben "X:/" am Anfang
+  if (/^[A-Za-z]:\//.test(combined)) {
+    const parts = combined.split('/');
+    return '/' + parts.map(p => encodeURIComponent(p)).join('/');
+  }
+  // Relative Pfade (Fallback)
+  const folderParts = folderPath.split(/[\\/]/).map(part => encodeURIComponent(part));
+  const fileParts = (relPath||'').split(/[\\/]/).map(part => encodeURIComponent(part));
+  return `../${folderParts.join('/')}/${fileParts.join('/')}`;
+}
+
+// Sucht dynamisch nach Bildern im Spiele-Ordner aus den gescannten Dateien
+function findCoverUrl(folder) {
+  if (!folder.files) return null;
+  
+  const filesArray = Array.isArray(folder.files) 
+    ? folder.files 
+    : [folder.files];
+    
+  const imgExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.jfif'];
+  const images = filesArray.filter(file => {
+    if (!file || !file.name) return false;
+    const ext = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
+    return imgExtensions.includes(ext);
+  });
+  
+  if (images.length === 0) return null;
+  
+  // Fuer Themes: Bilder liegen im Parent-Ordner (z.B. "Themes/"), nicht im Unterordner
+  // folder.folder = "Themes/Spielname", Bild liegt in "Themes/Spielname.jpg"
+  const parentFolder = folder.parent;
+  const isThemesFolder = parentFolder && (
+    parentFolder.toLowerCase() === 'themes' ||
+    parentFolder.toLowerCase() === 'designs' ||
+    parentFolder.toLowerCase() === 'teams'
+  );
+
+  let searchFolder = folder.folder;
+  if (isThemesFolder || folder.folder.toLowerCase().endsWith('.pkg') || folder.folder.toLowerCase().endsWith('.rar')) {
+    const normalized = folder.folder.replace(/\\/g, '/');
+    const idx = normalized.lastIndexOf('/');
+    if (idx !== -1) {
+      searchFolder = folder.folder.substring(0, idx);
+    } else {
+      searchFolder = parentFolder;
+    }
+  }
+
+  const priorityKeywords = ['cover', 'folder', 'poster', 'icon0', 'pic1', 'pic0', 'bg', 'screenshot', 'wallpaper'];
+  for (const keyword of priorityKeywords) {
+    const found = images.find(img => img.name.toLowerCase().includes(keyword));
+    if (found) {
+      return getFileUrl(searchFolder, found.relPath);
+    }
+  }
+
+  return getFileUrl(searchFolder, images[0].relPath);
+}
+
+// Cover Element bauen
+function createCoverElement(folder) {
+  const container = document.createElement("div");
+  container.className = "cover-container";
+
+  const coverUrl = findCoverUrl(folder);
+  const cat = checkCategory(folder.folder, folder.parent);
+  
+  if (!coverUrl) {
+    showFallback(container, folder.folder, cat);
+  } else {
+    const img = document.createElement("img");
+    img.src = coverUrl;
+    img.loading = "lazy";
+    img.addEventListener("error", () => {
+      img.remove();
+      showFallback(container, folder.folder, cat);
+    });
+    container.appendChild(img);
+  }
+
+  return container;
+}
+
+function showFallback(container, folderName, category) {
+  const fallback = document.createElement("div");
+  
+  if (category === "ps2") {
+    fallback.className = "cover-fallback cover-ps2";
+    const cleanName = getCleanDisplayTitle(folderName);
+    fallback.innerHTML = `
+      <div class="ps2-header">
+        <span class="ps2-logo-text">PlayStation 2</span>
+        <span class="ps2-dvd-logo">PAL</span>
+      </div>
+      <div class="ps2-body">
+        <div class="ps2-title">${cleanName}</div>
+      </div>
+      <div class="ps2-footer">PS2 CLASSIC</div>
+    `;
+  } else if (category === "design") {
+    fallback.className = "cover-fallback cover-design";
+    const cleanName = getCleanDisplayTitle(folderName);
+    fallback.innerHTML = `
+      <div class="design-preview-bg">
+        <div class="design-ui-dots">● ● ● ●</div>
+        <div class="design-title">${cleanName}</div>
+        <div class="design-badge">THEME</div>
+      </div>
+    `;
+  } else if (category === "save") {
+    fallback.className = "cover-fallback cover-save";
+    const cleanName = getCleanDisplayTitle(folderName);
+    fallback.innerHTML = `
+      <div class="save-bg" style="background: linear-gradient(135deg, #7f1d1d, #ef4444); width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; color: white;">
+        <svg style="width: 48px; height: 48px; margin-bottom: 10px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path></svg>
+        <div style="font-size: 16px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; text-shadow: 0 2px 4px rgba(0,0,0,0.5);">SAVE DATA</div>
+        <div style="font-size: 11px; margin-top: 5px; opacity: 0.8; font-family: monospace; overflow: hidden; text-overflow: ellipsis; max-width: 90%; white-space: nowrap;">${cleanName}</div>
+      </div>
+    `;
+
+    // Versuche, das Cover vom Original-Spiel in der Bibliothek zu finden
+    setTimeout(() => {
+      let foundCoverUrl = null;
+      let matchedCusa = null;
+
+      // 1. Suche nach CUSA im Dateipfad des Savegames (z.B. PS4/SAVEDATA/.../CUSA12345/...)
+      const folderData = database.folders.find(f => f.folder === folderName);
+      if (folderData && folderData.files) {
+        const filesArray = Array.isArray(folderData.files) ? folderData.files : [folderData.files];
+        for (const file of filesArray) {
+          if (!file || !file.relPath) continue;
+          const match = file.relPath.match(/(CUSA\d{5})/i);
+          if (match) {
+            matchedCusa = match[1].toUpperCase();
+            break;
+          }
+        }
+      }
+
+      // 2. Suche in der lokalen Datenbank nach dem Spiel mit dieser CUSA
+      if (matchedCusa && database) {
+        for (const game of database.folders) {
+          if (game.folder === folderName) continue;
+          const gameFiles = Array.isArray(game.files) ? game.files : (game.files ? [game.files] : []);
+          const hasMatchingPkg = gameFiles.some(f => {
+             if (!f.isPkg) return false;
+             const info = getFileInfo(f.name);
+             return (f.real_cusa === matchedCusa) || (info.titleId === matchedCusa);
+          });
+          
+          if (hasMatchingPkg) {
+             foundCoverUrl = findCoverUrl(game);
+             if (foundCoverUrl) break;
+          }
+        }
+      }
+
+      // 3. Wenn über CUSA nichts gefunden, versuche einen simplen Namens-Abgleich (Fuzzy)
+      if (!foundCoverUrl && database) {
+         const searchName = cleanName.replace(/save|100%|for ps4|de|definitive edition/ig, "").trim();
+         const sName = searchName.toLowerCase();
+         for (const game of database.folders) {
+           if (game.folder === folderName || checkCategory(game.folder, game.parent) !== 'spiel') continue;
+           const gName = getCleanDisplayTitle(game.folder).toLowerCase();
+           if (gName.includes(sName) || sName.includes(gName)) {
+              const url = findCoverUrl(game);
+              if (url) {
+                 foundCoverUrl = url;
+                 break;
+              }
+           }
+         }
+      }
+
+      // 4. Wenn Cover gefunden, in den Fallback injizieren
+      if (foundCoverUrl) {
+        fallback.innerHTML = "";
+        
+        const img = document.createElement("img");
+        img.src = foundCoverUrl;
+        img.style.width = "100%";
+        img.style.height = "100%";
+        img.style.objectFit = "cover";
+        fallback.appendChild(img);
+
+        const badge = document.createElement("div");
+        badge.style.position = "absolute";
+        badge.style.top = "0";
+        badge.style.left = "0";
+        badge.style.width = "100%";
+        badge.style.background = "rgba(239, 68, 68, 0.95)";
+        badge.style.color = "white";
+        badge.style.textAlign = "center";
+        badge.style.padding = "6px 0";
+        badge.style.fontWeight = "900";
+        badge.style.fontSize = "13px";
+        badge.style.letterSpacing = "2px";
+        badge.style.textShadow = "0 1px 2px rgba(0,0,0,0.8)";
+        badge.style.zIndex = "10";
+        badge.style.textTransform = "uppercase";
+        badge.innerText = "SAVE DATA";
+        fallback.appendChild(badge);
+      }
+    }, 10);
+  } else {
+    fallback.className = "cover-fallback";
+    const initials = folderName.replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase() || "??";
+    fallback.innerHTML = `
+      <div class="cover-fallback-initials">${initials}</div>
+      <div class="cover-fallback-text">Kein Cover</div>
+    `;
+  }
+  // Kein automatisches Fallback mehr. User fügt Cover manuell hinzu.
+  container.appendChild(fallback);
+}
+
+const categoryLabels = {
+  fav:     "⭐ Favoriten",
+  spiel:   "PS4 Spiele",
+  ps2:     "PS2 Klassiker",
+  design:  "Themes",
+  tool:    "Tools & Apps",
+  pkgtool: "PKG Tools",
+  mod:     "Mods",
+  dup:     "Duplikat?",
+  save:    "Save Data",
+  unknown: "Nicht zugeordnet"
+};
+
+// Automatische Zuweisung von Kategorien basierend auf Ordnernamen
+function checkCategory(folderName, parentName) {
+  const name   = folderName.toLowerCase();
+  const parent = (parentName || "").toLowerCase();
+
+  if (name.includes("save 100") || name.includes("savegame") || name.includes("save-datei") || parent.includes("save")) {
+    return "save";
+  }
+  if (parent.includes("ps2") || name.includes("ps2") || parent.includes("ported")) {
+    return "ps2";
+  }
+  if (parent.includes("pkg tool") || parent.includes("pkgtool") || name.includes("pkg tool") || name.includes("fpkg") || name.includes("fake pkg") || name.includes("orbis")) {
+    return "pkgtool";
+  }
+  if (parent.includes("theme") || parent.includes("design") || parent.includes("team") || name.includes("theme") || name.includes("design")) {
+    return "design";
+  }
+  if (parent === "mod" || parent.includes("mods") || name.includes("mod")) {
+    return "mod";
+  }
+  if (parent.includes("tools") || parent.includes("apps") || parent.includes("homebrew") || name.includes("emulator") || name.includes("homebrew") || name.includes("tool") || name.includes("app")) {
+    return "tool";
+  }
+  
+  // Bekannte Duplikate & markierte Ordner
+  const duplicates = [
+    "call of duty black ops 4", 
+    "call of duty black ops 4 ps4", 
+    "gta trilogy definitive edition", 
+    "gta trilogy definitive edition ps4", 
+    "grand theft auto the trilogy the definitive edition", 
+    "black ops 6 or call of duty"
+  ];
+  
+  if (duplicates.includes(name)) {
+    return "dup";
+  }
+
+  // Hat einen bekannten Parent-Container → PS4 Spiel
+  const knownParents = ['playstation 4 spiele', 'playstation 4'];
+  if (parent && knownParents.some(p => parent.includes(p))) {
+    return "spiel";
+  }
+
+  // Hat CUSA → PS4 Spiel
+  if (/cusa\d{5}/i.test(name)) return "spiel";
+
+  // Hat einen Parent, aber keinen bekannten → trotzdem Spiel (aus Unterordner)
+  if (parent) return "spiel";
+
+  // Kein Parent, kein CUSA → Unbekannt
+  return "unknown";
+}
+
+// Filter logic: Only show games if they actually have a PKG (or are a special category)
+function isValidItem(game, category) {
+  if (game.fileCount === 0) return false;
+  // If it's supposed to be a PS4/PS2 Spiel but has 0 PKGs, don't show it as a game
+  if ((category === 'spiel' || category === 'ps2' || category === 'pkgtool' || category === 'tool' || category === 'mod') && game.pkgCount === 0) {
+    // Exceptions: Tools might be .exe or .zip, but PS4 games MUST have a .pkg
+    if (category === 'spiel' || category === 'ps2') return false; 
+  }
+  return true;
+}
+
+// Speicherplatz Formatierung
+function formatSize(bytes) {
+  if (bytes === 0 || !bytes) return "0 Bytes";
+  const k = 1024;
+  const sizes = ["Bytes", "KB", "MB", "GB", "TB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+}
+
+// Hilfsfunktion zur Dateianalyse
+function getFileInfo(name) {
+  const lowercase = name.toLowerCase();
+  let type = "Datei";
+  let version = "";
+  let titleId = "";
+
+  // Title ID extrahieren (z.B. CUSA05332 oder CUSA-05332)
+  const cusaMatch = name.match(/CUSA[-_]?\d{5}/i);
+  if (cusaMatch) {
+    titleId = cusaMatch[0].toUpperCase().replace('-', '');
+  }
+
+  // Version extrahieren
+  const vMatch = name.match(/v\s?(\d+\.\d+)/i);
+  if (vMatch) {
+    version = "v" + vMatch[1];
+  } else {
+    // Suffixe wie A0107 oder V0100
+    const aMatch = name.match(/A(\d{2})(\d{2})/);
+    if (aMatch) {
+      version = "v" + parseInt(aMatch[1]) + "." + aMatch[2];
+    }
+  }
+
+  // Typen klassifizieren
+  if (lowercase.endsWith('.pkg')) {
+    if (lowercase.includes("update") || lowercase.includes("patch") || name.includes("-A") || name.includes("_A")) {
+      type = "Update";
+    } else if (lowercase.includes("dlc") || lowercase.includes("addon") || lowercase.includes("unlock")) {
+      type = "DLC";
+    } else if (lowercase.includes("backport") || lowercase.includes("fix")) {
+      type = "Fix/Backport";
+    } else {
+      type = "Hauptspiel";
+    }
+  } else if (lowercase.endsWith('.txt')) {
+    type = "Readme/Anleitung";
+  } else if (['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.jfif'].some(ext => lowercase.endsWith(ext))) {
+    type = "Bild/Screenshot";
+  } else if (lowercase.endsWith('.url')) {
+    type = "Web-Link";
+  }
+
+  return { type, version, titleId };
+}
+
+// Absoluten Pfad ermitteln und kopieren
+function copyAbsoluteFilePath(event, folderName, relPath) {
+  event.stopPropagation();
+  let baseRoot = "E:\\[Spiele]\\PS 4";
+  if (window.location.protocol === 'file:') {
+    let path = decodeURIComponent(window.location.pathname);
+    if (path.startsWith('/') && path.charAt(2) === ':') path = path.substring(1);
+    const parts = path.split('/');
+    parts.pop(); // PS4_Bibliothek.html
+    parts.pop(); // PS4_System
+    baseRoot = parts.join('\\');
+  }
+  
+  let finalFolder = folderName;
+  if (relPath && folderName.toLowerCase().endsWith('.pkg')) {
+    const idx = folderName.lastIndexOf('/');
+    if (idx !== -1) {
+      finalFolder = folderName.substring(0, idx);
+    }
+  }
+  
+  const absolutePath = baseRoot + "\\" + finalFolder.replace(/\//g, '\\') + (relPath ? "\\" + relPath.replace(/\//g, '\\') : "");
+  
+  navigator.clipboard.writeText(absolutePath).then(() => {
+    const btn = event.currentTarget;
+    const oldHtml = btn.innerHTML;
+    btn.innerHTML = `
+      <svg style="width:14px;height:14px;color:var(--ps-teal);" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
+      </svg>
+    `;
+    setTimeout(() => {
+      btn.innerHTML = oldHtml;
+    }, 2000);
+  });
+}
+
+// Globaler Status für die Auswahl
+let selectedFolders = new Set();
+
+
+// Toggle Auswahl eines Spiels
+function toggleSelection(folderName, card) {
+  if (selectedFolders.has(folderName)) {
+    selectedFolders.delete(folderName);
+    card.classList.remove("selected");
+  } else {
+    selectedFolders.add(folderName);
+    card.classList.add("selected");
+  }
+  updateSelectionBar();
+}
+
+function updateSelectionBar() {
+  const bar = document.getElementById("selection-bar");
+  const countSpan = document.getElementById("selection-count");
+  const copyBtn = document.getElementById("copy-btn");
+  const bulkInstallBtn = document.getElementById("bulk-install-btn");
+  
+  if (selectedFolders.size > 0) {
+    bar.classList.add("visible");
+    
+    // Berechne Gesamtgröße der ausgewählten Ordner
+    let totalSizeBytes = 0;
+    selectedFolders.forEach(folderPath => {
+      const folderData = database ? database.folders.find(f => f.folder === folderPath) : null;
+      if (folderData) {
+        totalSizeBytes += folderData.sizeBytes;
+      }
+    });
+    
+    let totalStr = `${selectedFolders.size} Ordner ausgewählt (${formatSize(totalSizeBytes)})`;
+    
+    // Check if enough space on PS4
+    let notEnoughSpace = false;
+    const freeGbStr = localStorage.getItem("ps4_free_gb");
+    if (freeGbStr) {
+      const freeBytes = parseFloat(freeGbStr) * 1024 * 1024 * 1024;
+      if (totalSizeBytes > freeBytes) {
+        totalStr += ` <span style="color:#f43f5e; font-weight:bold; margin-left:10px;">⚠️ Zu wenig PS4-Speicher!</span>`;
+        notEnoughSpace = true;
+      }
+    }
+    
+    countSpan.innerHTML = totalStr;
+    
+    if (notEnoughSpace && bulkInstallBtn) {
+      bulkInstallBtn.disabled = true;
+      bulkInstallBtn.style.opacity = "0.4";
+      bulkInstallBtn.style.cursor = "not-allowed";
+      bulkInstallBtn.style.pointerEvents = "none";
+    } else if (bulkInstallBtn) {
+      bulkInstallBtn.disabled = false;
+      bulkInstallBtn.style.opacity = "1";
+      bulkInstallBtn.style.cursor = "pointer";
+      bulkInstallBtn.style.pointerEvents = "auto";
+    }
+
+    if (!isLocalhost) {
+      copyBtn.innerHTML = `
+        <svg style="width:16px;height:16px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+        </svg>
+        Kopier-Befehl generieren
+      `;
+    } else {
+      copyBtn.innerHTML = `
+        <svg style="width:16px;height:16px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7v8m0 0l-3-3m3 3l3-3m-9-6a9 9 0 0118 0v0a9 9 0 01-18 0v0z"></path>
+        </svg>
+        Spiele kopieren
+      `;
+    }
+  } else {
+    bar.classList.remove("visible");
+  }
+}
+
+function clearSelection() {
+  selectedFolders.clear();
+  document.querySelectorAll(".card.selected").forEach(card => card.classList.remove("selected"));
+  updateSelectionBar();
+}
+
+// Absoluten Ordnerpfad berechnen
+function getAbsoluteFolderPath(folderPath) {
+  let finalFolder = folderPath;
+  if (finalFolder.toLowerCase().endsWith('.pkg') || finalFolder.toLowerCase().endsWith('.rar')) {
+    const normalized = finalFolder.replace(/\\/g, '/');
+    const idx = normalized.lastIndexOf('/');
+    if (idx !== -1) finalFolder = finalFolder.substring(0, idx);
+  }
+
+  if (finalFolder.includes(":\\") || finalFolder.includes(":/") || /^[A-Za-z]:/.test(finalFolder)) {
+    return finalFolder.replace(/\//g, '\\');
+  }
+
+  let baseRoot = "E:\\[Spiele]\\PS 4";
+  if (window.location.protocol === 'file:') {
+    let path = decodeURIComponent(window.location.pathname);
+    if (path.startsWith('/') && path.charAt(2) === ':') path = path.substring(1);
+    const parts = path.split('/');
+    parts.pop(); // PS4_Bibliothek.html
+    parts.pop(); // PS4_System
+    baseRoot = parts.join('\\');
+  } else if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') {
+    // Beim Server-Modus bleibt der Root-Pfad gleich
+    baseRoot = "E:\\[Spiele]\\PS 4";
+  }
+  return baseRoot + "\\" + finalFolder.replace(/\//g, '\\');
+}
+
+// Ordner im Explorer öffnen (nur localhost) oder Pfad kopieren
+async function openInExplorer(folderPath) {
+  const absPath = getAbsoluteFolderPath(folderPath);
+  const btn = document.getElementById('btn-open-explorer');
+
+  if (isLocalhost) {
+    try {
+      const encodedPath = encodeURIComponent(absPath);
+      const resp = await fetch(`/api/open-folder?path=${encodedPath}`);
+      if (resp.ok) {
+        // Kurzes visuelles Feedback
+        const orig = btn.innerHTML;
+        btn.innerHTML = `<svg style="width:15px;height:15px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg> Geöffnet!`;
+        btn.style.color = '#86efac';
+        setTimeout(() => { btn.innerHTML = orig; btn.style.color = ''; }, 2000);
+      } else {
+        alert('Ordner konnte nicht geöffnet werden:\n' + absPath);
+      }
+    } catch(e) {
+      alert('Verbindungsfehler: ' + e.message);
+    }
+  } else {
+    // Offline: Pfad in Zwischenablage kopieren
+    navigator.clipboard.writeText(absPath).then(() => {
+      const orig = btn.innerHTML;
+      btn.innerHTML = `<svg style="width:15px;height:15px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg> Pfad kopiert!`;
+      setTimeout(() => { btn.innerHTML = orig; }, 2000);
+    });
+  }
+}
+
+// Details Drawer öffnen
+function openDetails(folderData) {
+  activeFolderData = folderData;
+  const drawer = document.getElementById("details-drawer");
+  const overlay = document.getElementById("drawer-overlay");
+  const cat = checkCategory(folderData.folder, folderData.parent);
+  const cleanTitle = getCleanDisplayTitle(folderData.folder);
+
+  document.getElementById("drawer-title").textContent = cleanTitle;
+
+  // Explorer-Button & Pfad-Kopieren-Button verdrahten
+  const explorerBtn = document.getElementById('btn-open-explorer');
+  const copyPathBtn = document.getElementById('btn-copy-folder-path');
+  const installBtn = document.getElementById('btn-install-ps4');
+  const addCoverBtn = document.getElementById('btn-add-cover');
+  const absPath = getAbsoluteFolderPath(folderData.folder);
+
+  // Cover Hinzufügen Button
+  if (addCoverBtn) {
+    addCoverBtn.onclick = () => {
+      document.getElementById("cover-upload-input").click();
+    };
+  }
+
+  // Check if enough space on PS4
+  const freeGbStr = localStorage.getItem("ps4_free_gb");
+  if (freeGbStr) {
+    const freeBytes = parseFloat(freeGbStr) * 1024 * 1024 * 1024;
+    if (folderData.sizeBytes > freeBytes) {
+      installBtn.disabled = true;
+      installBtn.style.opacity = "0.4";
+      installBtn.style.cursor = "not-allowed";
+      installBtn.style.pointerEvents = "none";
+    } else {
+      installBtn.disabled = false;
+      installBtn.style.opacity = "1";
+      installBtn.style.cursor = "pointer";
+      installBtn.style.pointerEvents = "auto";
+    }
+  }
+
+  // Beide Buttons öffnen den Ordner im Explorer (bei localhost)
+  // bzw. kopieren den Pfad (offline)
+  explorerBtn.onclick = () => openInExplorer(folderData.folder);
+
+  if (!isLocalhost) {
+    explorerBtn.innerHTML = `
+      <svg style="width:15px;height:15px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path>
+      </svg>
+      Pfad kopieren
+    `;
+    // Offline: "Pfad kopieren"-Button kopiert Pfad
+    copyPathBtn.onclick = () => {
+      navigator.clipboard.writeText(absPath).then(() => {
+        const orig = copyPathBtn.innerHTML;
+        copyPathBtn.innerHTML = `<svg style="width:15px;height:15px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg> Kopiert!`;
+        setTimeout(() => { copyPathBtn.innerHTML = orig; }, 2000);
+      });
+    };
+    copyPathBtn.innerHTML = `
+      <svg style="width:15px;height:15px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+      </svg>
+      Pfad kopieren
+    `;
+  } else {
+    explorerBtn.innerHTML = `
+      <svg style="width:15px;height:15px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path>
+      </svg>
+      Im Explorer öffnen
+    `;
+    // Localhost: "Pfad kopieren"-Button öffnet EBENFALLS den Ordner im Explorer
+    copyPathBtn.onclick = () => openInExplorer(folderData.folder);
+    copyPathBtn.innerHTML = `
+      <svg style="width:15px;height:15px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z"></path>
+      </svg>
+      Ordner öffnen
+    `;
+  }
+
+  // Ordnerpfad anzeigen
+  document.getElementById("drawer-folder-name").textContent = absPath;
+
+  document.getElementById("detail-size").textContent = formatSize(folderData.sizeBytes);
+  document.getElementById("detail-files").textContent = folderData.fileCount;
+  document.getElementById("detail-pkgs").textContent = folderData.pkgCount;
+
+  const catSpan = document.getElementById("detail-category");
+  catSpan.textContent = categoryLabels[cat] || cat;
+  catSpan.className = "mono card-badge badge-" + cat;
+  catSpan.style.position = "static";
+
+  const fileListContainer = document.getElementById("detail-file-list");
+  fileListContainer.innerHTML = "";
+
+  // escapedFolder wird fuer Datei-Copy-Buttons benoetigt
+  const escapedFolder = folderData.folder.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+  const filesArray = Array.isArray(folderData.files)
+    ? folderData.files
+    : (folderData.files ? [folderData.files] : []);
+
+  if (filesArray.length === 0) {
+    fileListContainer.innerHTML = `<div class="mono" style="font-size: 12px; color: var(--text-muted);">Keine Dateien gefunden.</div>`;
+  } else {
+    filesArray.forEach(file => {
+      const item = document.createElement("div");
+      item.className = "file-item" + (file.isPkg ? " pkg-file" : "");
+
+      const info = getFileInfo(file.name);
+      let badgesHtml = "";
+      if (file.isPkg) {
+        badgesHtml += `<span class="file-badge file-badge-type">${info.type}</span>`;
+        if (file.real_version) badgesHtml += `<span class="file-badge file-badge-ver" title="Echte Version aus SFO">v${file.real_version}</span>`;
+        else if (info.version) badgesHtml += `<span class="file-badge file-badge-ver">${info.version}</span>`;
+        
+        if (file.real_cusa) badgesHtml += `<span class="file-badge file-badge-cusa" title="Echte ID aus SFO">${file.real_cusa}</span>`;
+        else if (info.titleId) badgesHtml += `<span class="file-badge file-badge-cusa">${info.titleId}</span>`;
+
+        if (file.real_fw) badgesHtml += `<span class="file-badge" style="background:#0284c7; border:1px solid #38bdf8; color:#fff;" title="Mindest-Firmware (SFO)">FW ${file.real_fw}</span>`;
+      } else {
+        badgesHtml += `<span class="file-badge" style="background:rgba(255,255,255,0.05);color:var(--text-muted);border:1px solid var(--line);">${info.type}</span>`;
+      }
+
+      const escapedRelPath = (file.relPath || file.name).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      item.innerHTML = `
+        <div class="drawer-file-header">
+          <div class="file-name">${file.name}</div>
+          <button class="copy-path-btn" title="Dateipfad kopieren"
+            onclick="copyAbsoluteFilePath(event, '${escapedFolder}', '${escapedRelPath}')">
+            <svg style="width:14px;height:14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="file-badge-container">${badgesHtml}</div>
+        <div class="file-meta" style="margin-top:6px;">
+          <span>${file.relPath || file.name}</span>
+          <span>${formatSize(file.sizeBytes)}</span>
+        </div>
+      `;
+      fileListContainer.appendChild(item);
+    });
+  }
+
+  drawer.classList.add("open");
+  overlay.classList.add("open");
+}
+
+function closeDetails() {
+  document.getElementById("details-drawer").classList.remove("open");
+  document.getElementById("drawer-overlay").classList.remove("open");
+}
+
+// PS4 IP speichern
+const ipInput = document.getElementById("global-ps4-ip");
+ipInput.value = localStorage.getItem("ps4_ip") || "";
+ipInput.addEventListener("input", (e) => {
+  localStorage.setItem("ps4_ip", e.target.value.trim());
+});
+
+// Scan Directories
+const scanDirsList = document.getElementById("scan-dirs-list");
+const newScanDirInput = document.getElementById("new-scan-dir");
+const addScanDirBtn = document.getElementById("add-scan-dir-btn");
+
+function getScanDirs() {
+  const dirsStr = localStorage.getItem("ps4_scan_dirs");
+  if (dirsStr) {
+    try { return JSON.parse(dirsStr); } catch(e) {}
+  }
+  return ["E:\\[Spiele]\\PS 4"];
+}
+
+function saveScanDirs(dirs) {
+  localStorage.setItem("ps4_scan_dirs", JSON.stringify(dirs));
+  renderScanDirs();
+}
+
+function renderScanDirs() {
+  if (!scanDirsList) return;
+  const dirs = getScanDirs();
+  scanDirsList.innerHTML = "";
+  dirs.forEach((dir, idx) => {
+    const row = document.createElement("div");
+    row.style.display = "flex";
+    row.style.justifyContent = "space-between";
+    row.style.alignItems = "center";
+    row.style.background = "rgba(0,0,0,0.3)";
+    row.style.padding = "6px 10px";
+    row.style.borderRadius = "4px";
+    row.style.border = "1px solid var(--line)";
+    
+    const pathSpan = document.createElement("span");
+    pathSpan.style.fontFamily = "monospace";
+    pathSpan.style.fontSize = "12px";
+    pathSpan.textContent = dir;
+    
+    const removeBtn = document.createElement("button");
+    removeBtn.innerHTML = "❌";
+    removeBtn.style.background = "none";
+    removeBtn.style.border = "none";
+    removeBtn.style.cursor = "pointer";
+    removeBtn.style.fontSize = "10px";
+    removeBtn.title = "Pfad entfernen";
+    removeBtn.onclick = () => {
+      dirs.splice(idx, 1);
+      saveScanDirs(dirs);
+    };
+    
+    row.appendChild(pathSpan);
+    row.appendChild(removeBtn);
+    scanDirsList.appendChild(row);
+  });
+}
+
+if (addScanDirBtn) {
+  addScanDirBtn.addEventListener("click", () => {
+    const val = newScanDirInput.value.trim();
+    if (val) {
+      const dirs = getScanDirs();
+      if (!dirs.includes(val)) {
+        dirs.push(val);
+        saveScanDirs(dirs);
+        newScanDirInput.value = "";
+      }
+    }
+  });
+}
+
+renderScanDirs();
+
+// PS4 Install Logic (via Python Proxy)
+document.getElementById("btn-install-ps4").addEventListener("click", async () => {
+  if (!activeFolderData) return;
+  const files = Array.isArray(activeFolderData.files) ? activeFolderData.files : [activeFolderData.files];
+  const pkgs = files.filter(f => f && f.isPkg);
+  if (pkgs.length === 0) {
+    alert("Keine PKG Dateien in diesem Ordner gefunden!");
+    return;
+  }
+  
+  const ps4Ip = document.getElementById("global-ps4-ip").value.trim();
+  if (!ps4Ip) {
+    alert("Bitte trage oben rechts erst die IP-Adresse deiner PS4 ein!");
+    document.getElementById("global-ps4-ip").focus();
+    return;
+  }
+
+  // Check storage space (nur als Warnung, kein Block)
+  const freeGbStr = localStorage.getItem("ps4_free_gb");
+  if (freeGbStr) {
+    const freeBytes = parseFloat(freeGbStr) * 1024 * 1024 * 1024;
+    if (activeFolderData.sizeBytes > freeBytes) {
+      const ok = confirm(`⚠️ WARNUNG: Zu wenig Speicherplatz auf der PS4!\n\nErforderlich: ${formatSize(activeFolderData.sizeBytes)}\nVerfügbar: ${formatSize(freeBytes)}\n\nMöchtest du trotzdem versuchen zu installieren?`);
+      if (!ok) return;
+    }
+  }
+
+  const btn = document.getElementById("btn-install-ps4");
+  const origHtml = btn.innerHTML;
+  btn.innerHTML = `<span style="font-size:12px;">⏳ Starte...</span>`;
+
+  try {
+    // Hole lokale IP vom Server, damit die PS4 weiss, wo sie herunterladen soll
+    const statusRes = await fetch("/api/status");
+    const status = await statusRes.json();
+    const pcIp = status.local_ip;
+    const pcPort = status.port;
+    const baseUrl = `http://${pcIp}:${pcPort}`;
+
+    const urls = pkgs.map(f => {
+      const rel = f.relPath || f.name;
+      let folderPath = activeFolderData.folder;
+      const ps4Index = folderPath.toLowerCase().indexOf("ps 4\\");
+      if (ps4Index !== -1) {
+          folderPath = folderPath.substring(ps4Index + 5);
+      }
+      folderPath = folderPath.replace(/\\/g, "/");
+      const fullRel = folderPath + "/" + rel;
+      
+      // PS4 RPI hat oft Bugs (HTTP 500) beim Parsen von %20 oder Sonderzeichen.
+      // Wir kodieren den Pfad in Base64 (nur Buchstaben/Zahlen) und haengen .pkg an.
+      const utf8Path = unescape(encodeURIComponent(fullRel));
+      const b64 = btoa(utf8Path);
+      return `${baseUrl}/pkg/b64/${b64}.pkg`;
+    });
+
+    let successCount = 0;
+    for (let i = 0; i < urls.length; i++) {
+        const url = urls[i];
+        btn.innerHTML = `<span style="font-size:12px;">⏳ Lade Teil ${i+1}/${urls.length}...</span>`;
+        
+        const payload = { type: "direct", packages: [url] };
+        
+        try {
+            const res = await fetch("/api/send-install", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ps4_ip: ps4Ip, payload: payload })
+            });
+
+            if (res.ok) {
+                successCount++;
+            } else {
+                const errText = await res.text();
+                alert(`Fehler bei Datei ${i+1}:\nDie PS4 hat den Befehl abgelehnt!\nDetails: ${errText}`);
+                break;
+            }
+        } catch(e) {
+            alert(`Netzwerkfehler bei Datei ${i+1}: ${e.message}`);
+            break;
+        }
+    }
+
+    if (successCount === urls.length && successCount > 0) {
+      btn.innerHTML = `<span style="font-size:12px;">✔ Wird geladen!</span>`;
+      btn.style.borderColor = "var(--ps-blue)";
+      btn.style.background = "rgba(0,114,206,0.3)";
+      if (urls.length > 1) {
+          alert(`Erfolg! Alle ${urls.length} Dateien (Hauptspiel + Updates/DLCs) wurden erfolgreich an die PS4 gesendet und werden jetzt nacheinander heruntergeladen!`);
+      } else {
+          alert("Erfolg! Die PS4 hat den Befehl angenommen. Der Download sollte jetzt auf dem Fernseher starten.");
+      }
+    } else {
+      btn.innerHTML = `<span style="font-size:12px;">❌ Fehler</span>`;
+    }
+  } catch (e) {
+    alert("Netzwerkfehler: Dein PC konnte den Server nicht erreichen.\n" + e.message);
+    btn.innerHTML = `<span style="font-size:12px;">❌ Offline</span>`;
+  }
+
+  setTimeout(() => { 
+    btn.innerHTML = origHtml;
+    btn.style.borderColor = "var(--ps-blue)";
+    btn.style.background = "rgba(0, 114, 206, 0.1)";
+  }, 4000);
+});
+
+// Kategorie-Dot-Farben
+const categoryDotColors = {
+  spiel:   '#0072ce',
+  ps2:     '#1976d2',
+  design:  '#9c27b0',
+  tool:    '#e2b13c',
+  pkgtool: '#f97316',
+  mod:     '#10b981',
+  dup:     '#ff5252',
+  save:    '#607d8b',
+  unknown: '#94a3b8',
+  fav:     '#eab308'
+};
+
+// Initialisiere filter chips
+function buildFilterChips(folders) {
+  const cats = ["spiel", "ps2", "design", "tool", "pkgtool", "mod", "dup", "save", "unknown"];
+  const primaryCats = ["spiel", "ps2", "design", "tool", "pkgtool"];
+  const container = document.getElementById("filter-chips");
+  container.innerHTML = "";
+
+  // ★ Favoriten-Chip (immer zuerst, wenn Favoriten vorhanden)
+  if (favorites.size > 0) {
+    const favChip = document.createElement("div");
+    favChip.className = "filter-chip chip-fav";
+    favChip.innerHTML = `<span class="chip-dot" style="background:#eab308"></span>⭐ Favoriten (${favorites.size})`;
+    favChip.addEventListener("click", () => {
+      allChip.classList.remove("active");
+      if (currentFilters.has('fav')) {
+        currentFilters.delete('fav');
+        favChip.classList.remove("active");
+        if (currentFilters.size === 0) allChip.classList.add("active");
+      } else {
+        currentFilters.clear();
+        document.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("active"));
+        currentFilters.add('fav');
+        favChip.classList.add("active");
+      }
+      renderGrid();
+    });
+    container.appendChild(favChip);
+    // favChip wird vor allChip eingefügt → wir brauchen allChip später
+    // Trick: favChip schon mal hinzufügen, allChip kommt danach
+    var favChipRef = favChip;
+  }
+
+  // "Alle" Chip
+  const allChip = document.createElement("div");
+  allChip.className = "filter-chip active";
+  allChip.innerHTML = `<span class="chip-dot" style="background:#868e96"></span>Alle (${folders.length})`;
+  allChip.addEventListener("click", () => {
+    currentFilters.clear();
+    document.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("active"));
+    allChip.classList.add("active");
+    renderGrid();
+  });
+  container.appendChild(allChip);
+
+  cats.forEach(cat => {
+    const count = folders.filter(f => checkCategory(f.folder, f.parent) === cat).length;
+    
+    // Überspringe sekundäre Kategorien, wenn count 0 ist
+    if (count === 0 && !primaryCats.includes(cat)) return;
+
+    const chip = document.createElement("div");
+    // Themes/Design: lila, Unknown: grau-orange
+    chip.className = "filter-chip" + (cat === "design" ? " chip-theme" : "");
+    const dotColor = categoryDotColors[cat] || '#868e96';
+
+    if (count === 0) {
+      chip.innerHTML = `<span class="chip-dot" style="background:${dotColor};opacity:0.3"></span>${categoryLabels[cat]} (0)`;
+      chip.style.opacity = "0.38";
+      chip.style.cursor = "default";
+      chip.style.pointerEvents = "none";
+      chip.title = "Noch keine Eintraege – Scanner ausfuehren";
+    } else {
+      chip.innerHTML = `<span class="chip-dot" style="background:${dotColor}"></span>${categoryLabels[cat]} (${count})`;
+      chip.addEventListener("click", () => {
+        allChip.classList.remove("active");
+        if (currentFilters.has(cat)) {
+          currentFilters.delete(cat);
+          chip.classList.remove("active");
+        } else {
+          currentFilters.add(cat);
+          chip.classList.add("active");
+        }
+        if (currentFilters.size === 0) {
+          allChip.classList.add("active");
+        }
+        renderGrid();
+      });
+    }
+    container.appendChild(chip);
+  });
+}
+
+// Rendern des Grids
+function renderGrid() {
+  const grid = document.getElementById("game-grid");
+
+  if (!database) return;
+
+  // Pre-calculate properties once if not done yet
+  if (!database._precalculated) {
+    database.folders.forEach(f => {
+      f._cleanTitle = getCleanDisplayTitle(f.folder);
+      f._category = checkCategory(f.folder, f.parent);
+    });
+    database._precalculated = true;
+  }
+
+  // Parse installed CUSAs once outside the loop
+  const installedStr = localStorage.getItem("ps4_installed_cusas");
+  const installedCusas = installedStr ? JSON.parse(installedStr) : [];
+
+  // Filtern
+  let filtered = database.folders.filter(f => {
+    const cat = f._category;
+    const matchesFilter = currentFilters.size === 0 || currentFilters.has(cat);
+
+    // Sucht Match (Ordnername oder Dateinamen darin)
+    const query = searchQuery.toLowerCase().trim();
+    let matchesSearch = f.folder.toLowerCase().includes(query) || f._cleanTitle.toLowerCase().includes(query);
+    
+    if (!matchesSearch && f.files) {
+      const filesArray = Array.isArray(f.files) ? f.files : [f.files];
+      matchesSearch = filesArray.some(file => file && file.name && file.name.toLowerCase().includes(query));
+    }
+    
+    if (!isValidItem(f, cat)) return false;
+
+    // Sonderfall: Favoriten-Filter
+    if (currentFilters.has('fav')) {
+      return favorites.has(f.folder) && matchesSearch;
+    }
+
+    return matchesFilter && matchesSearch;
+  });
+
+  // Kategorie-Priorität für Gesamtansicht (Alle):
+  // 1. PS4 Spiele → 2. PS2 Klassiker → 3. Tools & Apps → Rest
+  const categoryOrder = {
+    spiel:   0,
+    ps2:     1,
+    tool:    2,
+    pkgtool: 3,
+    design:  4,
+    mod:     5,
+    dup:     6,
+    save:    7,
+    unknown: 8
+  };
+
+  // Sortieren
+  filtered.sort((a, b) => {
+    // Wenn kein Kategorie-Filter aktiv ist → zuerst nach Kategorie-Priorität gruppieren
+    if (currentFilters.size === 0) {
+      const orderA = categoryOrder[a._category] ?? 99;
+      const orderB = categoryOrder[b._category] ?? 99;
+      if (orderA !== orderB) return orderA - orderB;
+    }
+
+    // Innerhalb einer Gruppe: nach gewählter Sortierung
+    if (currentSort === "name-asc") {
+      return a._cleanTitle.localeCompare(b._cleanTitle, undefined, { numeric: true, sensitivity: 'base' });
+    } else if (currentSort === "name-desc") {
+      return b._cleanTitle.localeCompare(a._cleanTitle, undefined, { numeric: true, sensitivity: 'base' });
+    } else if (currentSort === "size-desc") {
+      return b.sizeBytes - a.sizeBytes;
+    } else if (currentSort === "size-asc") {
+      return a.sizeBytes - b.sizeBytes;
+    } else if (currentSort === "pkg-desc") {
+      return b.pkgCount - a.pkgCount;
+    }
+    return 0;
+  });
+
+  if (filtered.length === 0) {
+    grid.innerHTML = `
+      <div class="empty-state">
+        <svg style="width:48px;height:48px;margin-bottom:12px;color:var(--text-muted);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 9.75l4.5 4.5m0-4.5l-4.5 4.5M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <p>Keine Ordner oder Spiele gefunden.</p>
+      </div>
+    `;
+    return;
+  }
+
+  // DOM Diffing
+  const existingCardsMap = new Map();
+  Array.from(grid.children).forEach(child => {
+    if (child.dataset.folderId) {
+      existingCardsMap.set(child.dataset.folderId, child);
+    }
+  });
+
+  const fragment = document.createDocumentFragment();
+
+  filtered.forEach(folder => {
+    const isSelected = selectedFolders.has(folder.folder);
+    
+    // Check Installed Status
+    const filesArray = Array.isArray(folder.files) ? folder.files : (folder.files ? [folder.files] : []);
+    const pkgs = filesArray.filter(f => f && f.isPkg);
+    let isInstalled = false;
+    for (let p of pkgs) {
+      const info = getFileInfo(p.name);
+      const cusa = p.real_cusa || info.titleId;
+      if (cusa && installedCusas.includes(cusa)) {
+        isInstalled = true;
+        break;
+      }
+    }
+
+    let card = existingCardsMap.get(folder.folder);
+    
+    if (!card) {
+      // Create new card
+      card = document.createElement("div");
+      card.dataset.folderId = folder.folder;
+      card.appendChild(createCoverElement(folder));
+
+      // ⭐ Stern-Button (Favorit)
+      const starBtn = document.createElement("button");
+      starBtn.className = "star-btn" + (favorites.has(folder.folder) ? " fav" : "");
+      starBtn.title = favorites.has(folder.folder) ? "Aus Favoriten entfernen" : "Zu Favoriten hinzufügen";
+      starBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`;
+      starBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleFavorite(folder.folder, starBtn);
+        buildFilterChips(database.folders);
+      });
+      card.appendChild(starBtn);
+      
+      // Checkbox für Multi-Auswahl
+      const checkbox = document.createElement("div");
+      checkbox.className = "card-select-checkbox";
+      checkbox.innerHTML = `
+        <svg fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+          <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"></path>
+        </svg>
+      `;
+      checkbox.addEventListener("click", (e) => {
+        e.stopPropagation();
+        toggleSelection(folder.folder, card);
+      });
+      
+      const badge = document.createElement("span");
+      badge.className = `card-badge badge-${folder._category}`;
+      badge.textContent = categoryLabels[folder._category] || folder._category;
+      card.appendChild(badge);
+
+      const sizeBadge = document.createElement("span");
+      sizeBadge.className = "card-size-badge";
+      sizeBadge.textContent = formatSize(folder.sizeBytes);
+      card.appendChild(sizeBadge);
+
+      // Meta / Titel
+      const meta = document.createElement("div");
+      meta.className = "card-meta";
+      
+      const titleRow = document.createElement("div");
+      titleRow.style.display = "flex";
+      titleRow.style.gap = "8px";
+      titleRow.style.justifyContent = "space-between";
+      titleRow.style.alignItems = "flex-start";
+      titleRow.style.marginBottom = "auto";
+      
+      const titleDiv = document.createElement("div");
+      titleDiv.className = "card-title";
+      titleDiv.title = folder.folder;
+      titleDiv.textContent = folder._cleanTitle;
+      
+      titleRow.appendChild(titleDiv);
+      titleRow.appendChild(checkbox);
+      meta.appendChild(titleRow);
+
+      const infoDiv = document.createElement("div");
+      infoDiv.className = "card-info";
+      infoDiv.innerHTML = `
+        <span>${folder.pkgCount} PKG${folder.pkgCount !== 1 ? 's' : ''}</span>
+        <span>${folder.fileCount} Datei${folder.fileCount !== 1 ? 'en' : ''}</span>
+      `;
+      meta.appendChild(infoDiv);
+      card.appendChild(meta);
+
+      card.addEventListener("click", () => openDetails(folder));
+    } else {
+      // Remove from map so we know it was reused
+      existingCardsMap.delete(folder.folder);
+      
+      // Update fav state in case it changed externally
+      const starBtn = card.querySelector(".star-btn");
+      if (starBtn) {
+        if (favorites.has(folder.folder)) {
+          starBtn.classList.add("fav");
+          starBtn.title = "Aus Favoriten entfernen";
+        } else {
+          starBtn.classList.remove("fav");
+          starBtn.title = "Zu Favoriten hinzufügen";
+        }
+      }
+    }
+
+    // Update classes and state on card (even if reused)
+    card.className = "card" + (isSelected ? " selected" : "");
+    
+    // Update installed badge
+    let instBadge = card.querySelector(".inst-badge");
+    if (isInstalled && !instBadge) {
+      instBadge = document.createElement("div");
+      instBadge.className = "inst-badge";
+      instBadge.style.position = "absolute";
+      instBadge.style.bottom = "8px";
+      instBadge.style.left = "8px";
+      instBadge.style.background = "rgba(16, 185, 129, 0.9)";
+      instBadge.style.color = "#fff";
+      instBadge.style.padding = "2px 6px";
+      instBadge.style.borderRadius = "12px";
+      instBadge.style.fontSize = "11px";
+      instBadge.style.fontWeight = "bold";
+      instBadge.style.display = "flex";
+      instBadge.style.alignItems = "center";
+      instBadge.style.gap = "4px";
+      instBadge.style.boxShadow = "0 2px 5px rgba(0,0,0,0.5)";
+      instBadge.style.zIndex = "5";
+      instBadge.innerHTML = `<svg style="width:12px;height:12px;" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg> Installiert`;
+      card.appendChild(instBadge);
+    } else if (!isInstalled && instBadge) {
+      instBadge.remove();
+    }
+
+    fragment.appendChild(card);
+  });
+
+  // Remove any cards that were in the grid but aren't needed anymore
+  existingCardsMap.forEach(card => card.remove());
+
+  grid.appendChild(fragment);
+}
+
+// Status-Polling Loop für das Kopieren
+let pollInterval = null;
+function startStatusPolling() {
+  if (pollInterval) clearInterval(pollInterval);
+  
+  const progressArea = document.getElementById("progress-area");
+  const progressStatus = document.getElementById("progress-status");
+  const progressPercent = document.getElementById("progress-percent");
+  const progressFill = document.getElementById("progress-fill");
+  const logConsole = document.getElementById("log-console");
+  const copyBtn = document.getElementById("copy-btn");
+  const destInput = document.getElementById("destination-input");
+  
+  progressArea.style.display = "block";
+  copyBtn.disabled = true;
+  destInput.disabled = true;
+  
+  pollInterval = setInterval(async () => {
+    try {
+      const response = await fetch("/api/copy-status");
+      const status = await response.json();
+      
+      progressStatus.textContent = status.active 
+        ? `Kopiere: ${status.current_folder}` 
+        : (status.error ? "Fehler beim Kopieren!" : "Kopiervorgang beendet!");
+        
+      progressPercent.textContent = `${status.percent}%`;
+      progressFill.style.width = `${status.percent}%`;
+      
+      logConsole.textContent = status.log.join("\n");
+      logConsole.scrollTop = logConsole.scrollHeight;
+      
+      if (!status.active) {
+        clearInterval(pollInterval);
+        copyBtn.disabled = false;
+        destInput.disabled = false;
+        if (!status.error) {
+          setTimeout(() => {
+            alert("Kopiervorgang erfolgreich abgeschlossen!");
+            clearSelection();
+            progressArea.style.display = "none";
+          }, 500);
+        } else {
+          alert(`Fehler beim Kopieren: ${status.error}`);
+        }
+      }
+    } catch (e) {
+      console.error("Polling Fehler:", e);
+    }
+  }, 1000);
+}
+
+// Kopieren Funktion auslösen
+async function handleCopy() {
+  const target = document.getElementById("destination-input").value.trim();
+  if (!target) {
+    alert("Bitte gib einen Zielpfad an!");
+    return;
+  }
+  
+  if (!isLocalhost) {
+    // OFFLINE MODUS: PowerShell Befehl kopieren
+    let baseRoot = "E:\\[Spiele]\\PS 4";
+    if (window.location.protocol === 'file:') {
+      let path = decodeURIComponent(window.location.pathname);
+      if (path.startsWith('/') && path.charAt(2) === ':') path = path.substring(1);
+      const parts = path.split('/');
+      parts.pop();
+      parts.pop();
+      baseRoot = parts.join('\\');
+    }
+    
+    let psCmd = `$target = "${target}"; New-Item -ItemType Directory -Force -Path $target; `;
+    selectedFolders.forEach(folder => {
+      // Vorwärts-Slashes in Backslashes umwandeln für Windows/PowerShell
+      const normFolder = folder.replace(/\//g, '\\\\');
+      psCmd += `Copy-Item -LiteralPath "${baseRoot}\\${normFolder}" -Destination $target -Recurse -Container -Force; `;
+    });
+    
+    navigator.clipboard.writeText(psCmd).then(() => {
+      alert(`Kopier-Befehl für PowerShell wurde in die Zwischenablage kopiert!\n\nZiel: ${target}\nSpiele: ${selectedFolders.size}\n\nÖffne PowerShell und füge den Befehl mit Rechtsklick/Strg+V ein.`);
+    });
+  } else {
+    // ONLINE MODUS: Server API triggern
+    try {
+      const response = await fetch("/api/copy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          folders: Array.from(selectedFolders),
+          destination: target
+        })
+      });
+      
+      if (response.ok) {
+        startStatusPolling();
+      } else {
+        const err = await response.json();
+        alert(`Kopieren fehlgeschlagen: ${err.error}`);
+      }
+    } catch (e) {
+      alert(`Verbindungsfehler: ${e.message}`);
+    }
+  }
+}
+
+// Datenbank-Scan auslösen
+async function handleScan() {
+  const scanBtn = document.getElementById("scan-btn");
+  const scanInfo = document.getElementById("scan-info");
+  const oldText = scanBtn.innerHTML;
+  
+  scanBtn.disabled = true;
+  scanBtn.innerHTML = `
+    <svg style="width:14px;height:14px;animation:spin 1s linear infinite;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+      <style>@keyframes spin { 100% { transform: rotate(360deg); } }</style>
+      <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99"></path>
+    </svg>
+    Scanne...
+  `;
+  scanInfo.textContent = "Scanne Festplatte...";
+  
+  try {
+    const response = await fetch("/api/scan", { method: "POST" });
+    if (response.ok) {
+      alert("Scan erfolgreich! Seite wird neu geladen.");
+      window.location.reload();
+    } else {
+      const err = await response.json();
+      alert(`Scan fehlgeschlagen: ${err.error}`);
+      scanBtn.disabled = false;
+      scanBtn.innerHTML = oldText;
+    }
+  } catch (e) {
+    alert(`Verbindungsfehler beim Scannen: ${e.message}`);
+    scanBtn.disabled = false;
+    scanBtn.innerHTML = oldText;
+  }
+}
+
+// Laden der JSON-Datenbank
+async function init() {
+  // Zeige lokale API Knöpfe an, wenn auf Localhost ausgeführt
+  if (isLocalhost) {
+    document.getElementById("scan-btn").style.display = "inline-flex";
+    
+    // Präferenzen vom Server laden
+    try {
+      const prefRes = await fetch("/api/get-prefs");
+      const prefs = await prefRes.json();
+      if (prefs && Object.keys(prefs).length > 0) {
+        for (const key in prefs) {
+          if (prefs[key] !== null && prefs[key] !== undefined) {
+            originalSetItem.call(localStorage, key, prefs[key]);
+          }
+        }
+        // Favoriten Set neu laden
+        favorites = new Set(JSON.parse(localStorage.getItem('ps4_favorites') || '[]'));
+        
+        // Felder aktualisieren falls sie schon existieren
+        if (document.getElementById("global-ps4-ip")) {
+          document.getElementById("global-ps4-ip").value = localStorage.getItem("ps4_ip") || "";
+          document.getElementById("global-ps4-ip").addEventListener("input", (e) => {
+            localStorage.setItem("ps4_ip", e.target.value.trim());
+          });
+        }
+      }
+    } catch(e) {}
+    
+    
+    // Prüfe, ob aktuell ein Kopiervorgang läuft
+    try {
+      const response = await fetch("/api/copy-status");
+      const status = await response.json();
+      if (status.active) {
+        startStatusPolling();
+      }
+    } catch (e) {}
+  }
+
+  try {
+    if (typeof DATABASE === 'undefined') {
+      throw new Error("Konnte ps4_sizes.js nicht finden.");
+    }
+    database = DATABASE;
+
+    // Stats ausfüllen
+    document.getElementById("scan-info").textContent = `Stand: ${database.generated}`;
+    document.getElementById("stat-total-size").textContent = formatSize(database.totalBytes);
+    document.getElementById("stat-total-folders").textContent = database.foldersCount;
+    document.getElementById("stat-total-pkgs").textContent = database.totalPkgsCount;
+    
+    const avgSize = database.foldersCount > 0 ? (database.totalBytes / database.foldersCount) : 0;
+    document.getElementById("stat-avg-size").textContent = formatSize(avgSize);
+
+    // UI aufbauen
+    buildFilterChips(database.folders);
+    updateScanInfo();
+    renderGrid();
+  } catch (error) {
+    console.error(error);
+    document.getElementById("scan-info").textContent = "Fehler beim Laden!";
+    document.getElementById("game-grid").innerHTML = `
+      <div class="empty-state">
+        <p style="color:var(--ps-red);">Fehler: ps4_sizes.js konnte nicht geladen werden.</p>
+        <p style="font-size:12px;margin-top:8px;">Bitte führe zuerst die Datei <code>Run_Scanner.bat</code> aus, um die Datenbank zu erstellen.</p>
+      </div>
+    `;
+  }
+}
+
+// Event Listeners
+document.getElementById("search-input").addEventListener("input", (e) => {
+  searchQuery = e.target.value;
+  renderGrid();
+});
+
+document.getElementById("sort-select").addEventListener("change", (e) => {
+  currentSort = e.target.value;
+  renderGrid();
+});
+
+document.getElementById("drawer-close").addEventListener("click", closeDetails);
+document.getElementById("drawer-overlay").addEventListener("click", () => {
+  closeDetails();
+  document.getElementById("ps4-modal").classList.remove("open");
+  document.getElementById("settings-modal").classList.remove("open");
+});
+document.getElementById("selection-clear").addEventListener("click", clearSelection);
+document.getElementById("copy-btn").addEventListener("click", handleCopy);
+document.getElementById("scan-btn").addEventListener("click", handleScan);
+
+// Settings Modal
+document.getElementById("settings-open-btn").addEventListener("click", () => {
+  document.getElementById("drawer-overlay").classList.add("open");
+  document.getElementById("settings-modal").classList.add("open");
+  
+  const dirs = getScanDirs();
+  const getAbsolutePaths = (catKey, defaultName) => {
+    let val = localStorage.getItem(catKey) || defaultName;
+    if (!val.includes('\\') && !val.includes('/')) {
+      return dirs.map(d => {
+        const separator = d.includes('\\') ? '\\' : '/';
+        return d.endsWith(separator) ? d + val : d + separator + val;
+      }).join('\n');
+    }
+    return val; // It is already absolute paths
+  };
+  
+  document.getElementById("dir_ps4").value = getAbsolutePaths("ps4_dir_ps4", "Playstation 4 Spiele");
+  document.getElementById("dir_ps2").value = getAbsolutePaths("ps4_dir_ps2", "PS2 – PS4 Ported");
+  document.getElementById("dir_tools").value = getAbsolutePaths("ps4_dir_tools", "Tools");
+  document.getElementById("dir_pkgtools").value = getAbsolutePaths("ps4_dir_pkgtools", "PKG Tools");
+  document.getElementById("dir_themes").value = getAbsolutePaths("ps4_dir_themes", "Themes");
+});
+document.getElementById("settings-close").addEventListener("click", () => {
+  document.getElementById("settings-modal").classList.remove("open");
+  document.getElementById("drawer-overlay").classList.remove("open");
+});
+
+document.getElementById("save-cat-dirs-btn").addEventListener("click", () => {
+  localStorage.setItem("ps4_dir_ps4", document.getElementById("dir_ps4").value.trim());
+  localStorage.setItem("ps4_dir_ps2", document.getElementById("dir_ps2").value.trim());
+  localStorage.setItem("ps4_dir_tools", document.getElementById("dir_tools").value.trim());
+  localStorage.setItem("ps4_dir_pkgtools", document.getElementById("dir_pkgtools").value.trim());
+  localStorage.setItem("ps4_dir_themes", document.getElementById("dir_themes").value.trim());
+  alert("Pfade gespeichert!");
+});
+
+document.getElementById("bulk-install-btn").addEventListener("click", async () => {
+  const ps4Ip = document.getElementById("global-ps4-ip").value.trim();
+  if (!ps4Ip) {
+    alert("Bitte trage oben rechts erst die IP-Adresse deiner PS4 ein!");
+    document.getElementById("global-ps4-ip").focus();
+    return;
+  }
+
+  const btn = document.getElementById("bulk-install-btn");
+  const origHtml = btn.innerHTML;
+  
+  if (selectedFolders.size === 0) {
+      alert("Bitte wähle zuerst Spiele aus (Checkboxen).");
+      return;
+  }
+
+  // Calculate total size
+  let totalSizeBytes = 0;
+  selectedFolders.forEach(folderPath => {
+    const folderData = database ? database.folders.find(f => f.folder === folderPath) : null;
+    if (folderData) totalSizeBytes += folderData.sizeBytes;
+  });
+
+  // Check storage space (nur als Warnung)
+  const freeGbStr = localStorage.getItem("ps4_free_gb");
+  if (freeGbStr) {
+    const freeBytes = parseFloat(freeGbStr) * 1024 * 1024 * 1024;
+    if (totalSizeBytes > freeBytes) {
+      const ok = confirm(`⚠️ WARNUNG: Zu wenig Speicherplatz auf der PS4!\n\nErforderlich: ${formatSize(totalSizeBytes)}\nVerfügbar: ${formatSize(freeBytes)}\n\nMöchtest du trotzdem versuchen zu installieren?`);
+      if (!ok) return;
+    }
+  }
+
+  // Gather all PKG urls from selected folders
+  let allUrls = [];
+  try {
+    const statusRes = await fetch("/api/status");
+    const status = await statusRes.json();
+    const baseUrl = `http://${status.local_ip}:${status.port}`;
+
+    selectedFolders.forEach(folderPath => {
+      const folderData = database.folders.find(f => f.folder === folderPath);
+      if (folderData && folderData.files) {
+          const filesArray = Array.isArray(folderData.files) ? folderData.files : [folderData.files];
+          const pkgs = filesArray.filter(f => f.isPkg);
+          
+          pkgs.forEach(f => {
+              const rel = f.relPath || f.name;
+              let fPath = folderPath;
+              const ps4Index = fPath.toLowerCase().indexOf("ps 4\\");
+              if (ps4Index !== -1) {
+                  fPath = fPath.substring(ps4Index + 5);
+              }
+              fPath = fPath.replace(/\\/g, "/");
+              const fullRel = fPath + "/" + rel;
+              
+              const utf8Path = unescape(encodeURIComponent(fullRel));
+              const b64 = btoa(utf8Path);
+              allUrls.push(`${baseUrl}/pkg/b64/${b64}.pkg`);
+          });
+      }
+    });
+
+    if (allUrls.length === 0) {
+        alert("Keine PKG-Dateien in den ausgewählten Ordnern gefunden.");
+        return;
+    }
+
+    let successCount = 0;
+    for (let i = 0; i < allUrls.length; i++) {
+        const url = allUrls[i];
+        btn.innerHTML = `<span style="font-size:12px;">⏳ ${i+1}/${allUrls.length}...</span>`;
+        
+        const payload = { type: "direct", packages: [url] };
+        
+        try {
+            const res = await fetch("/api/send-install", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ ps4_ip: ps4Ip, payload: payload })
+            });
+
+            if (res.ok) {
+                successCount++;
+            } else {
+                const errText = await res.text();
+                alert(`Fehler bei Datei ${i+1}:\nDie PS4 hat den Befehl abgelehnt!\nDetails: ${errText}`);
+                break;
+            }
+        } catch(e) {
+            alert(`Netzwerkfehler bei Datei ${i+1}: ${e.message}`);
+            break;
+        }
+    }
+
+    if (successCount === allUrls.length && successCount > 0) {
+      btn.innerHTML = `<span style="font-size:12px;">✔ Erledigt!</span>`;
+      btn.style.borderColor = "var(--ps-blue)";
+      btn.style.background = "rgba(0,114,206,0.5)";
+      alert(`Erfolg! Alle ${allUrls.length} Dateien der gewählten Spiele wurden in die Warteschlange der PS4 geschoben.`);
+    } else {
+      btn.innerHTML = `<span style="font-size:12px;">❌ Fehler</span>`;
+    }
+  } catch(e) {
+      alert("Kritischer Fehler: " + e.message);
+      btn.innerHTML = origHtml;
+  }
+});
+
+// Savegame Analyzer & Backup
+let currentSavesList = [];
+document.getElementById("backup-saves-btn").addEventListener("click", async () => {
+  const ps4Ip = document.getElementById("global-ps4-ip").value.trim();
+  if (!ps4Ip) {
+    alert("Bitte trage oben rechts erst die IP-Adresse deiner PS4 ein!");
+    document.getElementById("global-ps4-ip").focus();
+    return;
+  }
+  
+  // Zeige Modal und schließe evtl. Settings-Drawer
+  document.getElementById("settings-modal").classList.remove("open");
+  document.getElementById("saves-modal").classList.add("open");
+  document.getElementById("drawer-overlay").classList.add("open");
+  
+  document.getElementById("saves-loading").style.display = "block";
+  document.getElementById("saves-content").style.display = "none";
+  document.getElementById("saves-grid").innerHTML = "";
+  
+  try {
+    const pingRes = await fetch("/api/check-ps4", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ps4_ip: ps4Ip })
+    });
+    const pingData = await pingRes.json();
+    if (pingData.status === "offline") {
+      document.getElementById("saves-loading").style.display = "none";
+      alert("Fehler: Die PS4 ist nicht erreichbar oder ausgeschaltet (Port 12800 antwortet nicht).");
+      return;
+    }
+
+    const res = await fetch("/api/scan-saves", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ps4_ip: ps4Ip })
+    });
+    
+    if (res.ok) {
+      const data = await res.json();
+      currentSavesList = data.saves || [];
+      renderSavesGrid();
+      
+      document.getElementById("saves-loading").style.display = "none";
+      document.getElementById("saves-content").style.display = "block";
+      document.getElementById("saves-count-display").innerText = currentSavesList.length;
+    } else {
+      const errText = await res.text();
+      document.getElementById("saves-loading").style.display = "none";
+      document.getElementById("saves-content").style.display = "block";
+      document.getElementById("saves-count-display").innerText = "0";
+      
+      const grid = document.getElementById("saves-grid");
+      grid.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 45px 20px; color: var(--text-muted);">
+          <div style="font-size: 54px; margin-bottom: 15px; opacity: 0.8;">⚠️</div>
+          <h3 style="color: var(--text); font-size: 16px; margin-bottom: 8px;">Scan fehlgeschlagen</h3>
+          <p style="font-size: 13px; line-height: 1.5; max-width: 420px; margin: 0 auto; color: var(--text-muted);">
+            Details: <b>${errText}</b><br><br>
+            Stelle sicher, dass deine PS4 aktiv ist, GoldHEN FTP (Port 2121) läuft und die IP-Adresse korrekt ist.
+          </p>
+        </div>
+      `;
+    }
+  } catch(e) {
+    document.getElementById("saves-loading").style.display = "none";
+    document.getElementById("saves-content").style.display = "block";
+    document.getElementById("saves-count-display").innerText = "0";
+    
+    const grid = document.getElementById("saves-grid");
+    grid.innerHTML = `
+      <div style="grid-column: 1 / -1; text-align: center; padding: 45px 20px; color: var(--text-muted);">
+        <div style="font-size: 54px; margin-bottom: 15px; opacity: 0.8;">⚠️</div>
+        <h3 style="color: var(--text); font-size: 16px; margin-bottom: 8px;">Verbindungsfehler</h3>
+        <p style="font-size: 13px; line-height: 1.5; max-width: 420px; margin: 0 auto; color: var(--text-muted);">
+          Details: <b>${e.message}</b><br><br>
+          Der Web-Server konnte die PS4 nicht erreichen. Überprüfe die IP-Adresse und deine Netzwerkverbindung.
+        </p>
+      </div>
+    `;
+  }
+});
+
+function renderSavesGrid() {
+  const grid = document.getElementById("saves-grid");
+  grid.innerHTML = "";
+  
+  if (currentSavesList.length === 0) {
+    grid.innerHTML = `
+      <div style="grid-column: 1 / -1; text-align: center; padding: 45px 20px; color: var(--text-muted);">
+        <div style="font-size: 54px; margin-bottom: 15px; opacity: 0.7;">💾</div>
+        <h3 style="color: var(--text); font-size: 16px; margin-bottom: 8px;">Keine Speicherstände gefunden</h3>
+        <p style="font-size: 13px; line-height: 1.5; max-width: 420px; margin: 0 auto; color: var(--text-muted);">
+          Stelle sicher, dass deine PS4 aktiv ist, GoldHEN FTP (Port 2121) läuft und Speicherstände auf der Konsole oder einem angeschlossenen USB-Laufwerk vorliegen.
+        </p>
+      </div>
+    `;
+    return;
+  }
+  
+  currentSavesList.forEach((save, index) => {
+    const card = document.createElement("div");
+    card.style.background = "rgba(0,0,0,0.2)";
+    card.style.border = "1px solid var(--line)";
+    card.style.borderRadius = "8px";
+    card.style.overflow = "hidden";
+    card.style.cursor = "pointer";
+    card.style.display = "flex";
+    card.style.flexDirection = "column";
+    card.style.transition = "transform 0.2s, border-color 0.2s";
+    
+    // Toggle Auswahl bei Klick auf Karte
+    card.addEventListener("click", () => {
+      const cb = document.getElementById("save-cb-" + index);
+      cb.checked = !cb.checked;
+      updateSavesDownloadBtn();
+      card.style.borderColor = cb.checked ? "#10b981" : "var(--line)";
+    });
+    
+    // Cover Area
+    const coverArea = document.createElement("div");
+    coverArea.style.height = "120px";
+    coverArea.style.width = "100%";
+    coverArea.style.position = "relative";
+    coverArea.style.background = "linear-gradient(135deg, #1e3a8a, #3b82f6)";
+    coverArea.style.display = "flex";
+    coverArea.style.justifyContent = "center";
+    coverArea.style.alignItems = "center";
+    
+    if (save.cover) {
+      const img = document.createElement("img");
+      img.src = save.cover;
+      img.style.width = "100%";
+      img.style.height = "100%";
+      img.style.objectFit = "cover";
+      coverArea.appendChild(img);
+      
+      const badge = document.createElement("div");
+      badge.style.position = "absolute";
+      badge.style.top = "0";
+      badge.style.left = "0";
+      badge.style.width = "100%";
+      badge.style.background = "rgba(0, 114, 206, 0.9)";
+      badge.style.color = "white";
+      badge.style.textAlign = "center";
+      badge.style.padding = "4px 0";
+      badge.style.fontWeight = "bold";
+      badge.style.fontSize = "10px";
+      badge.style.letterSpacing = "1px";
+      badge.innerText = "SAVE DATA";
+      coverArea.appendChild(badge);
+    } else {
+      coverArea.innerHTML = `<div style="font-weight: 800; color: white; font-size: 14px; text-shadow: 0 1px 2px rgba(0,0,0,0.5); letter-spacing: 1px;">SAVE DATA</div>`;
+    }
+    
+    // Info Area
+    const infoArea = document.createElement("div");
+    infoArea.style.padding = "12px";
+    infoArea.style.flex = "1";
+    infoArea.style.display = "flex";
+    infoArea.style.flexDirection = "column";
+    
+    const nameEl = document.createElement("div");
+    nameEl.style.fontSize = "13px";
+    nameEl.style.fontWeight = "bold";
+    nameEl.style.color = "var(--text)";
+    nameEl.style.marginBottom = "5px";
+    nameEl.style.lineHeight = "1.3";
+    nameEl.innerText = save.name;
+    
+    const dateEl = document.createElement("div");
+    dateEl.style.fontSize = "11px";
+    dateEl.style.color = "var(--text-muted)";
+    dateEl.style.marginBottom = "4px";
+    dateEl.innerText = "Datum: " + save.date;
+
+    const sourceEl = document.createElement("div");
+    sourceEl.style.fontSize = "11px";
+    sourceEl.style.color = "var(--ps-blue)";
+    sourceEl.style.fontWeight = "600";
+    sourceEl.style.marginBottom = "10px";
+    sourceEl.innerText = "Quelle: " + save.user;
+    
+    const checkArea = document.createElement("div");
+    checkArea.style.marginTop = "auto";
+    checkArea.style.display = "flex";
+    checkArea.style.alignItems = "center";
+    
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.id = "save-cb-" + index;
+    cb.dataset.index = index;
+    cb.style.marginRight = "8px";
+    cb.style.cursor = "pointer";
+    cb.addEventListener("click", (e) => {
+        e.stopPropagation(); 
+        updateSavesDownloadBtn();
+        card.style.borderColor = cb.checked ? "#10b981" : "var(--line)";
+    });
+    
+    const lbl = document.createElement("label");
+    lbl.innerText = "Sichern";
+    lbl.style.fontSize = "12px";
+    lbl.style.cursor = "pointer";
+    
+    checkArea.appendChild(cb);
+    checkArea.appendChild(lbl);
+    
+    infoArea.appendChild(nameEl);
+    infoArea.appendChild(dateEl);
+    infoArea.appendChild(sourceEl);
+    infoArea.appendChild(checkArea);
+    
+    card.appendChild(coverArea);
+    card.appendChild(infoArea);
+    
+    grid.appendChild(card);
+  });
+  
+  updateSavesDownloadBtn();
+}
+
+function updateSavesDownloadBtn() {
+  const checked = document.querySelectorAll("#saves-grid input[type=checkbox]:checked").length;
+  document.getElementById("saves-download-btn").innerText = `Ausgewählte sichern (${checked})`;
+  document.getElementById("saves-download-btn").disabled = checked === 0;
+}
+
+document.getElementById("saves-select-all").addEventListener("click", () => {
+  document.querySelectorAll("#saves-grid input[type=checkbox]").forEach(cb => {
+    cb.checked = true;
+    cb.closest("div").parentElement.parentElement.style.borderColor = "#10b981";
+  });
+  updateSavesDownloadBtn();
+});
+
+document.getElementById("saves-select-none").addEventListener("click", () => {
+  document.querySelectorAll("#saves-grid input[type=checkbox]").forEach(cb => {
+    cb.checked = false;
+    cb.closest("div").parentElement.parentElement.style.borderColor = "var(--line)";
+  });
+  updateSavesDownloadBtn();
+});
+
+document.getElementById("saves-download-btn").addEventListener("click", async () => {
+  const selectedCbs = document.querySelectorAll("#saves-grid input[type=checkbox]:checked");
+  if (selectedCbs.length === 0) return;
+  
+  const selectedSaves = [];
+  selectedCbs.forEach(cb => {
+    const idx = parseInt(cb.dataset.index);
+    selectedSaves.push(currentSavesList[idx]);
+  });
+  
+  const ps4Ip = document.getElementById("global-ps4-ip").value.trim();
+  const btn = document.getElementById("saves-download-btn");
+  btn.innerHTML = `<span style="font-size:14px;">⏳ Lade herunter...</span>`;
+  btn.disabled = true;
+  
+  try {
+    const res = await fetch("/api/backup-saves", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ps4_ip: ps4Ip, selected_saves: selectedSaves })
+    });
+    
+    if (res.ok) {
+      btn.innerHTML = `<span style="font-size:14px;">✔ Download läuft im Hintergrund!</span>`;
+      alert("Savegame-Backup gestartet! Die Dateien werden nun per FTP in den Ordner 'Savegame_Backups' geladen.");
+      setTimeout(() => {
+        document.getElementById("saves-modal").classList.remove("open");
+        document.getElementById("drawer-overlay").classList.remove("open");
+      }, 2000);
+    } else {
+      const errText = await res.text();
+      alert("Fehler beim Starten des Backups: " + errText);
+      updateSavesDownloadBtn();
+    }
+  } catch(e) {
+    alert("Netzwerkfehler: " + e.message);
+    updateSavesDownloadBtn();
+  }
+});
+
+// Live Radar
+document.getElementById("radar-btn").addEventListener("click", async () => {
+  const ip = document.getElementById("global-ps4-ip").value.trim();
+  if (!ip) {
+    alert("Bitte IP-Adresse eintragen!");
+    return;
+  }
+  
+  const box = document.getElementById("radar-box");
+  box.style.display = "block";
+  
+  const elOnline = document.getElementById("radar-online");
+  const elFtp = document.getElementById("radar-ftp");
+  const elRpi = document.getElementById("radar-rpi");
+  
+  elOnline.innerHTML = "Prüfe..."; elOnline.style.color = "#fbbf24";
+  elFtp.innerHTML = "Prüfe..."; elFtp.style.color = "#fbbf24";
+  elRpi.innerHTML = "Prüfe..."; elRpi.style.color = "#fbbf24";
+  
+  try {
+    const res = await fetch("/api/ps4-status", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ps4_ip: ip })
+    });
+    
+    if (res.ok) {
+      const data = await res.json();
+      
+      elOnline.innerHTML = data.online ? "Online" : "Offline";
+      elOnline.style.color = data.online ? "#10b981" : "#f43f5e";
+      
+      elFtp.innerHTML = data.ftp ? "Bereit (Grünes Licht)" : "Inaktiv";
+      elFtp.style.color = data.ftp ? "#10b981" : "#f43f5e";
+      
+      elRpi.innerHTML = data.rpi ? "Bereit (Grünes Licht)" : "Inaktiv";
+      elRpi.style.color = data.rpi ? "#10b981" : "#f43f5e";
+    } else {
+      elOnline.innerHTML = "Fehler";
+      elOnline.style.color = "#f43f5e";
+    }
+  } catch(e) {
+    elOnline.innerHTML = "Netzwerkfehler";
+    elOnline.style.color = "#f43f5e";
+  }
+});
+
+// Storage Calculator - Multi Drive
+const drives = ["internal", "ext1", "ext2"];
+drives.forEach(d => {
+  const inputEl = document.getElementById(`cap-${d}`);
+  const selectEl = document.getElementById(`unit-${d}`);
+  
+  const savedCap = localStorage.getItem(`ps4_cap_${d}`);
+  const savedUnit = localStorage.getItem(`ps4_unit_${d}`);
+  
+  if (savedCap !== null) inputEl.value = savedCap;
+  if (savedUnit !== null) selectEl.value = savedUnit;
+
+  const updateLocal = () => {
+    let cap = parseFloat(inputEl.value) || 1;
+    const unit = selectEl.value;
+    localStorage.setItem(`ps4_cap_${d}`, cap);
+    localStorage.setItem(`ps4_unit_${d}`, unit);
+    
+    // Recalculate and update UI free/progress bar if used space is set
+    const txtUsed = document.getElementById(`txt-${d}-used`);
+    const txtFree = document.getElementById(`txt-${d}-free`);
+    const bar = document.getElementById(`bar-${d}`);
+    
+    if (txtUsed) {
+      const usedText = txtUsed.textContent;
+      if (usedText && usedText.includes("Belegt:")) {
+        const usedMatch = usedText.match(/Belegt:\s*([\d.]+)/);
+        if (usedMatch) {
+          const used = parseFloat(usedMatch[1]);
+          let cap_gb = cap;
+          if (unit === "TB") cap_gb *= 1024;
+          
+          const free = Math.max(0, cap_gb - used);
+          const pct = Math.min(100, (used / cap_gb) * 100);
+          
+          txtFree.innerHTML = `<span style="color:#10b981;">Frei: ${free.toFixed(2)} GB</span>`;
+          bar.style.width = pct + "%";
+          
+          if (pct > 90) bar.style.background = "#f43f5e";
+          else if (pct > 70) bar.style.background = "#fbbf24";
+          else bar.style.background = "#10b981";
+          
+          if (d === "internal") {
+            localStorage.setItem("ps4_free_gb", free.toFixed(2));
+          }
+        }
+      }
+    }
+  };
+  
+  inputEl.addEventListener("input", updateLocal);
+  selectEl.addEventListener("change", updateLocal);
+});
+
+async function checkStorage(force = false) {
+  const ip = document.getElementById("global-ps4-ip").value.trim();
+  if (!ip) return;
+  
+  const driveConfigs = {};
+  drives.forEach(d => {
+    let cap = parseFloat(document.getElementById(`cap-${d}`).value) || 1;
+    const unit = document.getElementById(`unit-${d}`).value;
+    
+    localStorage.setItem(`ps4_cap_${d}`, cap);
+    localStorage.setItem(`ps4_unit_${d}`, unit);
+    
+    if (unit === "TB") cap *= 1024;
+    driveConfigs[d] = cap;
+  });
+  
+  const btn = document.getElementById("calc-storage-btn");
+  if(btn) btn.innerHTML = "Prüfe PS4 Verbindung...";
+  
+  try {
+    // Ping check first
+    const pingRes = await fetch("/api/check-ps4", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ps4_ip: ip })
+    });
+    const pingData = await pingRes.json();
+    if (pingData.status === "offline") {
+      if(btn) btn.innerHTML = "❌ PS4 Offline";
+      console.warn("PS4 is offline, skipping storage check.");
+      setTimeout(() => { if(btn) btn.innerHTML = "Speicherplatz prüfen"; }, 3000);
+      return;
+    }
+
+    if(btn) btn.innerHTML = "Lese Laufwerke...";
+    const res = await fetch("/api/ps4-storage-all", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ps4_ip: ip, drives: driveConfigs, force: force })
+    });
+    
+    if (res.ok) {
+      const data = await res.json();
+      let internalFree = 0;
+      
+      drives.forEach(d => {
+        const info = data[d];
+        const bar = document.getElementById(`bar-${d}`);
+        const txtUsed = document.getElementById(`txt-${d}-used`);
+        const txtFree = document.getElementById(`txt-${d}-free`);
+        
+        if (!info.connected) {
+          txtUsed.innerHTML = `<span style="color:#f43f5e;">Nicht angeschlossen</span>`;
+          txtFree.textContent = "";
+          bar.style.width = "0%";
+        } else {
+          const cap = driveConfigs[d];
+          const used = info.used_gb;
+          const free = Math.max(0, cap - used);
+          const pct = Math.min(100, (used / cap) * 100);
+          
+          txtUsed.innerHTML = `<span style="color:#f43f5e;">Belegt: ${used.toFixed(2)} GB</span>`;
+          txtFree.innerHTML = `<span style="color:#10b981;">Frei: ${free.toFixed(2)} GB</span>`;
+          bar.style.width = pct + "%";
+          
+          if (pct > 90) bar.style.background = "#f43f5e";
+          else if (pct > 70) bar.style.background = "#fbbf24";
+          else bar.style.background = "#10b981";
+          
+          if (d === "internal") {
+            internalFree = free;
+          }
+        }
+      });
+      
+      // Save ONLY internal free space for selection warning (since RPI installs to default drive)
+      localStorage.setItem("ps4_free_gb", internalFree.toFixed(2));
+      
+      // Save installed CUSAs and re-render grid
+      if (data.installed_cusas) {
+        localStorage.setItem("ps4_installed_cusas", JSON.stringify(data.installed_cusas));
+        if (typeof renderGrid === "function") renderGrid();
+      }
+    }
+  } catch(e) {
+    console.warn("Storage check failed", e);
+  }
+  
+  if(btn) btn.innerHTML = "Speicherplatz prüfen";
+}
+
+document.getElementById("calc-storage-btn").addEventListener("click", () => checkStorage(true));
+
+// Auto-check on boot if IP exists
+if (localStorage.getItem("ps4_ip")) {
+  setTimeout(() => checkStorage(false), 2000);
+}
+
+// PS4 Verbinden Modal
+document.getElementById("ps4-connect-btn").addEventListener("click", async () => {
+  document.getElementById("drawer-overlay").classList.add("open");
+  document.getElementById("ps4-modal").classList.add("open");
+  
+  try {
+    const res = await fetch("/api/status");
+    const status = await res.json();
+    
+    // Lokal
+    const localUrl = `http://${status.local_ip}:${status.port}/PS4_System/PS4_Store.html`;
+    document.getElementById("ps4-local-url").textContent = localUrl;
+    document.getElementById("ps4-local-qr").src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(localUrl)}`;
+    document.getElementById("ps4-local-qr").style.display = "block";
+    
+    // Remote
+    if (status.remote_url) {
+      document.getElementById("ps4-remote-box").style.display = "flex";
+      const remoteUrl = `${status.remote_url}/PS4_System/PS4_Store.html`;
+      document.getElementById("ps4-remote-url").textContent = remoteUrl;
+      document.getElementById("ps4-remote-qr").src = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(remoteUrl)}`;
+      document.getElementById("ps4-remote-qr").style.display = "block";
+    }
+  } catch (e) {
+    document.getElementById("ps4-local-url").textContent = "Verbindung zum Server fehlgeschlagen.";
+  }
+});
+
+// Escape Taste schließt den Drawer
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    closeDetails();
+    clearSelection();
+    document.getElementById("ps4-modal").classList.remove("open");
+    document.getElementById("settings-modal").classList.remove("open");
+  }
+});
+
+// Cover manuell hochladen
+document.getElementById("cover-upload-input").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file || !activeFolderData) return;
+  
+  const reader = new FileReader();
+  reader.onload = async (ev) => {
+    const base64data = ev.target.result;
+    
+    try {
+      const btn = document.getElementById("btn-add-cover");
+      const origHtml = btn.innerHTML;
+      btn.innerHTML = "Lade hoch...";
+      btn.disabled = true;
+      
+      const res = await fetch("/api/upload-cover", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          folder: activeFolderData.folder,
+          filename: file.name,
+          data: base64data
+        })
+      });
+      
+      if (res.ok) {
+        btn.innerHTML = "✔ Erfolgreich!";
+        btn.style.background = "rgba(16, 185, 129, 0.2)";
+        btn.style.borderColor = "#10b981";
+        btn.style.color = "#10b981";
+        alert("Cover erfolgreich gespeichert! Klicke im Dashboard auf 'Ordner Scannen' oder drücke F5, damit das neue Cover angezeigt wird.");
+        setTimeout(() => {
+           btn.innerHTML = origHtml;
+           btn.disabled = false;
+           btn.style = "background: rgba(234, 179, 8, 0.1); border: 1px solid #eab308; color: #fde047;";
+        }, 3000);
+      } else {
+        alert("Fehler beim Hochladen.");
+        btn.innerHTML = origHtml;
+        btn.disabled = false;
+      }
+    } catch(err) {
+      alert("Netzwerkfehler: " + err.message);
+      document.getElementById("btn-add-cover").disabled = false;
+    }
+  };
+  reader.readAsDataURL(file);
+});
+
+// Start
+init();
+</script>
+</body>
+</html>

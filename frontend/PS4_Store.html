@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PS4 Homebrew Store</title>
+<style>
+  :root {
+    --bg: #000000;
+    --panel: #111111;
+    --ps-blue: #0070cc;
+    --ps-blue-glow: rgba(0, 112, 204, 0.6);
+    --text: #ffffff;
+    --text-muted: #888888;
+    --focus: #ffffff;
+  }
+  
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    user-select: none;
+  }
+
+  header {
+    background: linear-gradient(to bottom, #1a1a1a, var(--bg));
+    padding: 30px 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #333;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+
+  .logo-icon {
+    width: 40px;
+    height: 40px;
+    background: var(--ps-blue);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    font-weight: bold;
+    box-shadow: 0 0 20px var(--ps-blue-glow);
+  }
+
+  .logo-text {
+    font-size: 28px;
+    font-weight: 300;
+    letter-spacing: 2px;
+  }
+
+  .nav-menu {
+    display: flex;
+    gap: 20px;
+  }
+
+  .nav-btn {
+    background: #222;
+    border: 2px solid transparent;
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 16px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .nav-btn:hover, .nav-btn.active {
+    background: #333;
+    border-color: var(--ps-blue);
+    box-shadow: 0 0 15px var(--ps-blue-glow);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 25px;
+    padding: 40px;
+  }
+
+  .card {
+    background: var(--panel);
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: transform 0.2s, border-color 0.2s;
+    position: relative;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .card:hover {
+    transform: scale(1.05);
+    border-color: var(--focus);
+    box-shadow: 0 10px 20px rgba(255,255,255,0.1);
+  }
+
+  .card-img-placeholder {
+    flex: 1;
+    background: #222;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 40px;
+    color: #444;
+  }
+
+  .card-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+  }
+
+  .card-info {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(0,0,0,0.8);
+    backdrop-filter: blur(5px);
+    padding: 12px;
+    z-index: 2;
+  }
+
+  .card-title {
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 4px;
+  }
+
+  .card-meta {
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+  }
+
+  .modal-overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal {
+    background: #111;
+    border: 1px solid #333;
+    border-radius: 16px;
+    width: 800px;
+    max-width: 90%;
+    display: flex;
+    overflow: hidden;
+    box-shadow: 0 30px 60px rgba(0,0,0,0.8);
+    transform: translateY(20px);
+    transition: transform 0.3s;
+  }
+
+  .modal-overlay.open .modal {
+    transform: translateY(0);
+  }
+
+  .modal-left {
+    width: 300px;
+    background: #1a1a1a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .modal-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .modal-right {
+    flex: 1;
+    padding: 40px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .modal-title {
+    font-size: 32px;
+    font-weight: 300;
+    margin-bottom: 10px;
+    word-break: break-word;
+  }
+
+  .modal-id {
+    font-size: 14px;
+    color: var(--ps-blue);
+    margin-bottom: 30px;
+    letter-spacing: 1px;
+  }
+
+  .modal-details {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin-bottom: 40px;
+  }
+
+  .detail-row {
+    display: flex;
+    justify-content: space-between;
+    border-bottom: 1px solid #333;
+    padding-bottom: 5px;
+    font-size: 16px;
+  }
+
+  .detail-lbl {
+    color: var(--text-muted);
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 15px;
+    margin-top: auto;
+  }
+
+  .btn-install {
+    background: var(--ps-blue);
+    color: #fff;
+    border: none;
+    padding: 15px 30px;
+    border-radius: 30px;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    flex: 1;
+    transition: transform 0.1s, box-shadow 0.2s;
+  }
+
+  .btn-install:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 20px var(--ps-blue-glow);
+  }
+
+  .btn-close {
+    background: transparent;
+    color: var(--text);
+    border: 2px solid #555;
+    padding: 15px 30px;
+    border-radius: 30px;
+    font-size: 18px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-close:hover {
+    border-color: #fff;
+    background: #222;
+  }
+  
+  #status-bar {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 112, 204, 0.9);
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 14px;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    z-index: 2000;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">S</div>
+    <div class="logo-text">Ronnys PS4 Store</div>
+  </div>
+  <div class="nav-menu">
+    <button class="nav-btn active" id="filter-all">Alle Spiele</button>
+    <button class="nav-btn" id="filter-ps4">PS4</button>
+    <button class="nav-btn" id="filter-ps2">PS2</button>
+    <button class="nav-btn" id="filter-tools">Tools</button>
+  </div>
+</header>
+
+<div class="grid" id="store-grid">
+  <!-- Lade-Platzhalter -->
+  <div style="grid-column: 1 / -1; text-align: center; color: #888; font-size: 20px; margin-top: 50px;">
+    Lade Store-Datenbank...
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-left">
+      <div id="modal-img-placeholder" style="font-size: 80px; color: #333;">🎮</div>
+      <img id="modal-img" class="modal-img" src="" style="display: none;" alt="Cover">
+    </div>
+    <div class="modal-right">
+      <div class="modal-title" id="modal-title">Spieltitel</div>
+      <div class="modal-id" id="modal-id">CUSA00000</div>
+      
+      <div class="modal-details">
+        <div class="detail-row">
+          <span class="detail-lbl">Speicherplatz</span>
+          <span id="modal-size">0 GB</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-lbl">PKGs in Ordner</span>
+          <span id="modal-pkg-count">1</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-lbl">Kategorie</span>
+          <span id="modal-category">PS4 Spiel</span>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-install" id="btn-install">Installieren</button>
+        <button class="btn-close" id="btn-close">Zurück</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="status-bar">Wird installiert...</div>
+
+<script>
+  let allFolders = [];
+  let currentFilter = 'all';
+  let activeFolderData = null;
+
+  function formatSize(bytes) {
+    if (bytes === 0) return '0 B';
+    const k = 1024, sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  }
+
+  function determineCategory(folderPath) {
+    const p = folderPath.toLowerCase();
+    if (p.includes("ps2")) return "ps2";
+    if (p.includes("tools")) return "tools";
+    if (p.includes("themes")) return "themes";
+    if (p.includes("playstation 4 spiele")) return "ps4";
+    return "ps4";
+  }
+
+  function getTitleId(name) {
+    const match = name.match(/(CUSA|SLES|SLUS|SCUS|SLPM|NPEB|NPUB)[-_]?\d{5}/i);
+    return match ? match[0].replace(/[-_]/g, '').toUpperCase() : "";
+  }
+
+  async function loadDatabase() {
+    try {
+      // URL cache busting (nur fuer den Browser)
+      const res = await fetch("../db/ps4_sizes.json?t=" + new Date().getTime());
+      const data = await res.json();
+      allFolders = data.folders || [];
+      renderGrid();
+    } catch (e) {
+      document.getElementById('store-grid').innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: red;">Fehler beim Laden der Datenbank.</div>`;
+    }
+  }
+
+  function renderGrid() {
+    const grid = document.getElementById('store-grid');
+    grid.innerHTML = "";
+
+    // Sortiere nach Name
+    allFolders.sort((a, b) => {
+      const nameA = a.folder.split(/[/\\]/).pop().toLowerCase();
+      const nameB = b.folder.split(/[/\\]/).pop().toLowerCase();
+      return nameA.localeCompare(nameB);
+    });
+
+    let count = 0;
+
+    allFolders.forEach(folderData => {
+      // Nur Ordner mit PKGs im Store anzeigen!
+      if (!folderData.pkgCount || folderData.pkgCount === 0) return;
+
+      const cat = determineCategory(folderData.folder);
+      if (currentFilter !== 'all' && cat !== currentFilter) return;
+
+      count++;
+      const folderName = folderData.folder.split(/[/\\]/).pop();
+      const titleId = getTitleId(folderName);
+      
+      // Finde Cover Bild
+      let imgPath = null;
+      const files = Array.isArray(folderData.files) ? folderData.files : [folderData.files];
+      const imgFile = files.find(f => f && f.name && f.name.match(/\.(jpg|jpeg|png|webp)$/i));
+      if (imgFile) {
+        const rel = imgFile.relPath || imgFile.name;
+        imgPath = folderData.folder.replace(/\\/g, "/") + "/" + rel;
+      }
+
+      const card = document.createElement("div");
+      card.className = "card";
+      
+      let imgHtml = `<div class="card-img-placeholder">🎮</div>`;
+      if (imgPath) {
+        // Encodiere den Pfad richtig fuer den Webserver
+        const urlSafePath = imgPath.split('/').map(encodeURIComponent).join('/');
+        imgHtml = `<img src="/${urlSafePath}" class="card-img" loading="lazy">`;
+      }
+
+      card.innerHTML = `
+        ${imgHtml}
+        <div class="card-info">
+          <div class="card-title">${folderName}</div>
+          <div class="card-meta">
+            <span>${titleId}</span>
+            <span>${formatSize(folderData.sizeBytes)}</span>
+          </div>
+        </div>
+      `;
+
+      card.onclick = () => openModal(folderData, folderName, titleId, imgPath, cat);
+      grid.appendChild(card);
+    });
+
+    if (count === 0) {
+      grid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: #888;">Keine PKG-Spiele in dieser Kategorie gefunden.</div>`;
+    }
+  }
+
+  function openModal(folderData, folderName, titleId, imgPath, cat) {
+    activeFolderData = folderData;
+    
+    document.getElementById("modal-title").textContent = folderName;
+    document.getElementById("modal-id").textContent = titleId || "PS4 Homebrew";
+    document.getElementById("modal-size").textContent = formatSize(folderData.sizeBytes);
+    document.getElementById("modal-pkg-count").textContent = folderData.pkgCount;
+    
+    let catName = "PS4 Spiel";
+    if (cat === "ps2") catName = "PS2 Classic";
+    if (cat === "tools") catName = "Tool / Homebrew";
+    document.getElementById("modal-category").textContent = catName;
+
+    const imgEl = document.getElementById("modal-img");
+    const placeholder = document.getElementById("modal-img-placeholder");
+    
+    if (imgPath) {
+      imgEl.src = "/" + imgPath.split('/').map(encodeURIComponent).join('/');
+      imgEl.style.display = "block";
+      placeholder.style.display = "none";
+    } else {
+      imgEl.style.display = "none";
+      placeholder.style.display = "block";
+    }
+
+    document.getElementById("modal-overlay").classList.add("open");
+  }
+
+  function closeModal() {
+    document.getElementById("modal-overlay").classList.remove("open");
+    activeFolderData = null;
+  }
+
+  function showStatus(text, error = false) {
+    const bar = document.getElementById("status-bar");
+    bar.textContent = text;
+    bar.style.background = error ? "rgba(220, 38, 38, 0.9)" : "rgba(0, 112, 204, 0.9)";
+    bar.style.opacity = "1";
+    setTimeout(() => { bar.style.opacity = "0"; }, 4000);
+  }
+
+  // --- Event Listeners ---
+  document.getElementById("btn-close").onclick = closeModal;
+  document.getElementById("modal-overlay").onclick = (e) => {
+    if (e.target.id === "modal-overlay") closeModal();
+  };
+
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentFilter = btn.id.replace("filter-", "");
+      renderGrid();
+    };
+  });
+
+  // Installation ausloesen (GoldHEN API)
+  document.getElementById("btn-install").onclick = async () => {
+    if (!activeFolderData) return;
+    
+    const files = Array.isArray(activeFolderData.files) ? activeFolderData.files : [activeFolderData.files];
+    const pkgs = files.filter(f => f && f.isPkg);
+    
+    if (pkgs.length === 0) {
+      showStatus("Fehler: Keine PKG Dateien in diesem Ordner!", true);
+      return;
+    }
+
+    const API_KEY = "Ronny0070@";
+    const baseUrl = window.location.origin;
+    
+    const urls = pkgs.map(f => {
+      const rel = f.relPath || f.name;
+      // Extrahiere den relativen Ordnernamen (nach "PS 4\")
+      let folderPath = activeFolderData.folder;
+      const ps4Index = folderPath.toLowerCase().indexOf("ps 4\\");
+      if (ps4Index !== -1) {
+          folderPath = folderPath.substring(ps4Index + 5);
+      }
+      folderPath = folderPath.replace(/\\/g, "/");
+      
+      const fullRelativePath = folderPath + "/" + rel;
+      
+      // Nutze encodeURI um Leerzeichen zu %20 zu machen, aber / intakt zu lassen.
+      return `${baseUrl}/pkg/${API_KEY}/${encodeURI(fullRelativePath)}`;
+    });
+
+    try {
+      showStatus("Sende Anfrage an PS4...");
+      // GoldHEN API Request
+      const res = await fetch("http://127.0.0.1:12800/api/install", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "direct", packages: urls })
+      });
+      
+      if (res.ok) {
+        showStatus("Installation gestartet! Bitte Download-Benachrichtigung beachten.");
+        setTimeout(closeModal, 1500);
+      } else {
+        showStatus("Fehler bei der Kommunikation mit GoldHEN.", true);
+      }
+    } catch(e) {
+      showStatus("Kann GoldHEN nicht erreichen! Bist du im PS4-Browser?", true);
+    }
+  };
+
+  // Start
+  loadDatabase();
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+"        elif self.path == '/api/ps4-storage-all':
+            try:
+                content_length = int(self.headers.get('Content-Length', 0))
+                post_data = self.rfile.read(content_length)
+                data = json.loads(post_data)
+  
+<truncated 4218 bytes>

@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PS4 System-Aufräumer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="../db/ps4_sizes.js"></script>
+<style>
+  :root {
+    --bg: #080b11;
+    --panel: #0f131a;
+    --panel-hover: #151a24;
+    --panel-header: #121720;
+    --line: #1e2533;
+    --line-active: #2b364a;
+    --text: #f1f3f5;
+    --text-muted: #868e96;
+    
+    --ps-blue: #0072ce;
+    --ps-blue-glow: rgba(0, 114, 206, 0.35);
+    --ps-teal: #00f0ff;
+    --ps-teal-glow: rgba(0, 240, 255, 0.15);
+    --ps-gold: #e2b13c;
+    --ps-red: #ff5252;
+    --ps-red-glow: rgba(255, 82, 82, 0.2);
+    
+    --radius: 12px;
+    --radius-sm: 8px;
+    --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  * { 
+    box-sizing: border-box; 
+    margin: 0; 
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image: 
+      radial-gradient(circle at 0% 0%, rgba(244, 63, 94, 0.05) 0%, transparent 50%),
+      radial-gradient(circle at 100% 100%, rgba(0, 114, 206, 0.05) 0%, transparent 50%);
+  }
+
+  .mono { 
+    font-family: 'JetBrains Mono', monospace; 
+  }
+
+  header {
+    background: rgba(15, 19, 26, 0.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--line);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    padding: 20px 0;
+  }
+
+  .header-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .logo-area {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 32px;
+    height: 32px;
+    background: linear-gradient(135deg, #f43f5e, var(--ps-blue));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-family: 'Space Grotesk', sans-serif;
+    color: #fff;
+    font-size: 18px;
+    box-shadow: 0 0 15px rgba(244, 63, 94, 0.35);
+  }
+
+  .logo-title {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    background: linear-gradient(to right, #fff, #b0c4de);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .logo-subtitle {
+    font-size: 11px;
+    color: #f43f5e;
+    font-family: 'JetBrains Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-top: -2px;
+  }
+
+  .api-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 10px 16px;
+    border-radius: var(--radius);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: var(--transition);
+    text-decoration: none;
+  }
+
+  .api-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: var(--text-muted);
+  }
+
+  .btn-danger {
+    background: rgba(244, 63, 94, 0.15);
+    border-color: #f43f5e;
+    color: #ff8787;
+  }
+
+  .btn-danger:hover {
+    background: rgba(244, 63, 94, 0.3);
+    border-color: #f43f5e;
+    color: #fff;
+  }
+
+  .main-container {
+    max-width: 1400px;
+    margin: 30px auto;
+    padding: 0 24px;
+  }
+
+  /* Status Bar */
+  .status-bar {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 30px;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .status-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    box-shadow: 0 0 10px rgba(255,255,255,0.1);
+  }
+
+  .status-dot.online {
+    background: #22c55e;
+    box-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+  }
+
+  .status-dot.offline {
+    background: #ef4444;
+    box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+  }
+
+  /* Tabs Navigation */
+  .tabs-nav {
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 24px;
+    padding-bottom: 8px;
+  }
+
+  .tab-link {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 15px;
+    font-weight: 500;
+    padding: 12px 20px;
+    cursor: pointer;
+    transition: var(--transition);
+    border-radius: var(--radius-sm);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tab-link:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.05);
+  }
+
+  .tab-link.active {
+    color: #fff;
+    background: rgba(244, 63, 94, 0.15);
+    border: 1px solid rgba(244, 63, 94, 0.3);
+  }
+
+  .tab-content {
+    display: none;
+  }
+
+  .tab-content.active {
+    display: block;
+  }
+
+  /* Grid Layouts */
+  .cleanup-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+    margin-top: 16px;
+  }
+
+  .cleanup-card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    transition: var(--transition);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .cleanup-card:hover {
+    border-color: #f43f5e;
+    transform: translateY(-2px);
+  }
+
+  .cleanup-media-wrapper {
+    position: relative;
+    padding-top: 56.25%; /* 16:9 Aspect Ratio */
+    background: #000;
+  }
+
+  .cleanup-media-img {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.85;
+    transition: var(--transition);
+  }
+
+  .cleanup-card:hover .cleanup-media-img {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+
+  .cleanup-video-badge {
+    position: absolute;
+    bottom: 8px;
+    right: 8px;
+    background: rgba(0,0,0,0.8);
+    border: 1px solid rgba(255,255,255,0.2);
+    padding: 3px 6px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--ps-gold);
+    text-transform: uppercase;
+  }
+
+  .cleanup-card-content {
+    padding: 16px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .cleanup-card-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    word-break: break-all;
+  }
+
+  .cleanup-card-meta {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+
+  .cleanup-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  .cleanup-actions button, .cleanup-actions a {
+    flex: 1;
+    justify-content: center;
+    padding: 8px;
+    font-size: 12px;
+  }
+
+  /* List Layout (PKG/Temp) */
+  .list-wrapper {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+
+  .list-header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+  }
+
+  .list-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--line);
+    margin-bottom: 8px;
+    background: rgba(0,0,0,0.1);
+  }
+
+  .list-item:hover {
+    border-color: rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.02);
+  }
+
+  .list-item-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .list-item-name {
+    font-weight: 500;
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  .list-item-path {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .list-item-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .list-item-size {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ps-teal);
+  }
+
+  /* Modal Lightbox */
+  .lightbox {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.95);
+    z-index: 1000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+  }
+
+  .lightbox.open {
+    display: flex;
+  }
+
+  .lightbox-content {
+    max-width: 90%;
+    max-height: 80%;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+  }
+
+  .lightbox-close {
+    position: absolute;
+    top: 24px;
+    right: 24px;
+    background: rgba(255,255,255,0.1);
+    border: none;
+    color: #fff;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: var(--transition);
+  }
+
+  .lightbox-close:hover {
+    background: rgba(255,255,255,0.2);
+    transform: scale(1.1);
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--text-muted);
+  }
+
+  .empty-state-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    opacity: 0.6;
+  }
+
+  .empty-state-text {
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  /* Progress Overlay */
+  .loader-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(8, 11, 17, 0.85);
+    backdrop-filter: blur(8px);
+    z-index: 2000;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .loader-overlay.active {
+    display: flex;
+  }
+
+  .spinner {
+    width: 50px;
+    height: 50px;
+    border: 4px solid var(--line);
+    border-top: 4px solid #f43f5e;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+
+  @keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-container">
+    <div class="logo-area">
+      <div class="logo-icon">🗑️</div>
+      <div>
+        <div class="logo-title">PS4 Aufräumer</div>
+        <div class="logo-subtitle">Müll & Medien verwalten</div>
+      </div>
+    </div>
+    
+    <a href="PS4_Bibliothek.html" class="api-btn">
+      <svg style="width:14px;height:14px;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+      </svg>
+      Zurück zur Bibliothek
+    </a>
+  </div>
+</header>
+
+<div class="main-container">
+  <!-- Connection Status -->
+  <div class="status-bar">
+    <div class="status-info">
+      <div id="conn-dot" class="status-dot"></div>
+      <div>
+        <div style="font-size:13px; font-weight:600;" id="conn-text">Prüfe Verbindung...</div>
+        <div style="font-size:11px; color:var(--text-muted);" id="conn-subtext">Verbinde mit PS4...</div>
+      </div>
+    </div>
+    <div style="font-size: 13px; font-weight: 500;">
+      PS4 IP-Adresse: <span id="ps4-ip-display" class="mono" style="color:var(--ps-teal); padding-left: 4px;">-</span>
+    </div>
+  </div>
+
+  <!-- Tabs Navigation -->
+  <div class="tabs-nav">
+    <button class="tab-link active" onclick="switchTab('pkgs-tab')">
+      📦 Temp-Dateien (Caches)
+    </button>
+    <button class="tab-link" onclick="switchTab('media-tab')">
+      🖼️ Bilder & Videos
+    </button>
+    <button class="tab-link" onclick="switchTab('saves-tab')">
+      💾 Spielstände
+    </button>
+    <button class="tab-link" onclick="switchTab('games-tab')">
+      🎮 Installierte Spiele
+    </button>
+  </div>
+
+  <!-- Tab 1: Caches & PKGs -->
+  <div id="pkgs-tab" class="tab-content active">
+    <div class="list-wrapper">
+      <div class="list-header-bar">
+        <div>
+          <h2 style="font-size:16px; margin-bottom:4px;">Verbliebene PKG-Installationsdateien</h2>
+          <p style="font-size:12px; color:var(--text-muted);">Aus dem Verzeichnis `/data/pkg/` (Können bedenkenlos gelöscht werden)</p>
+          <p id="pkgs-scan-time" style="font-size:11px; color:var(--text-muted); margin-top:4px;"></p>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <button id="clean-all-pkgs" class="api-btn btn-danger" style="display:none;" onclick="deleteAllPKGs()">
+            Alle PKGs löschen
+          </button>
+          <button class="api-btn" onclick="scanPS4()">
+            🔄 Scan starten
+          </button>
+        </div>
+      </div>
+
+      <div id="pkg-list-container">
+        <div class="empty-state">
+          <div class="empty-state-icon">📦</div>
+          <div class="empty-state-text" style="color:var(--text-muted); font-size:14px;">Klicke auf "Scan starten" um temporäre PKG-Dateien zu suchen.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 2: Screenshots & Videos -->
+  <div id="media-tab" class="tab-content">
+    <div class="list-wrapper" style="background:transparent; border:none; padding:0;">
+      <div class="list-header-bar" style="background:var(--panel); border:1px solid var(--line); padding:16px; border-radius:var(--radius); margin-bottom:20px;">
+        <div>
+          <h2 style="font-size:16px; margin-bottom:4px;">Erstellte Screenshots & Videos</h2>
+          <p style="font-size:12px; color:var(--text-muted);">Medien aus `/user/av_contents/photo/` und `/user/av_contents/video/` einsehen und verwalten</p>
+          <p id="media-scan-time" style="font-size:11px; color:var(--text-muted); margin-top:4px;"></p>
+        </div>
+        <button class="api-btn" onclick="scanPS4()">
+          🔄 Neu scannen
+        </button>
+      </div>
+
+      <div id="media-grid" class="cleanup-grid">
+        <!-- Dyn. Cards -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 3: Saves -->
+  <div id="saves-tab" class="tab-content">
+    <div class="list-wrapper">
+      <div class="list-header-bar">
+        <div>
+          <h2 style="font-size:16px; margin-bottom:4px;">Savegames verwalten / löschen</h2>
+          <p style="font-size:12px; color:var(--text-muted);">Ungenutzte oder alte Spielstände löschen. <b>Tipp: Vorher in der Bibliothek sichern!</b></p>
+          <p id="saves-scan-time" style="font-size:11px; color:var(--text-muted); margin-top:4px;"></p>
+        </div>
+        <button class="api-btn" onclick="scanSaves()">
+          🔄 Saves scannen
+        </button>
+      </div>
+
+      <div id="saves-list-container">
+        <div class="empty-state">
+          <div class="empty-state-icon">💾</div>
+          <div class="empty-state-text" style="color:var(--text-muted); font-size:14px;">Klicke auf "Saves scannen" um Spielstände zu laden.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab 4: Installed Games -->
+  <div id="games-tab" class="tab-content">
+    <div class="list-wrapper" style="background:transparent; border:none; padding:0;">
+      <div class="list-header-bar" style="background:var(--panel); border:1px solid var(--line); padding:16px; border-radius:var(--radius); margin-bottom:20px;">
+        <div>
+          <h2 style="font-size:16px; margin-bottom:4px;">Installierte PS4-Spiele deinstallieren</h2>
+          <p style="font-size:12px; color:var(--text-muted);">Spiele per Remote Package Installer API deinstallieren.</p>
+          <p id="games-scan-time" style="font-size:11px; color:var(--text-muted); margin-top:4px;"></p>
+        </div>
+        <button class="api-btn" onclick="sessionStorage.removeItem('ps4_gamesData'); fetchGames()">
+          🔄 Neu scannen
+        </button>
+      </div>
+
+      <div id="installed-games-grid" class="cleanup-grid">
+        <!-- Dyn. Games -->
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Lightbox Modal -->
+<div class="lightbox" id="media-lightbox" onclick="closeLightbox()">
+  <button class="lightbox-close">&times;</button>
+  <img id="lightbox-img" class="lightbox-content" src="" alt="Vorschau" style="display:none;" onclick="event.stopPropagation()">
+  <video id="lightbox-video" class="lightbox-content" controls style="display:none;" onclick="event.stopPropagation()"></video>
+</div>
+
+<!-- Loader Overlay -->
+<div class="loader-overlay" id="loader-overlay">
+  <div class="spinner"></div>
+  <div style="font-weight: 500;" id="loader-text">Bitte warten...</div>
+</div>
+
+<script>
+  let ps4Ip = "";
+  let scanData = { pkgs: [], screenshots: [], videos: [] };
+  let savesData = [];
+
+  window.addEventListener('load', async () => {
+    await loadIP();
+  });
+
+  async function loadIP() {
+    try {
+      const res = await fetch("/api/get-prefs");
+      const prefs = await res.json();
+      ps4Ip = prefs.ps4_ip || localStorage.getItem("ps4_ip") || "";
+      
+      if (ps4Ip) {
+        document.getElementById("ps4-ip-display").innerText = ps4Ip;
+        checkConnection();
+      } else {
+        document.getElementById("ps4-ip-display").innerText = "Keine IP (Bitte in der Bibliothek einstellen)";
+        document.getElementById("conn-text").innerText = "Verbindung nicht möglich";
+        document.getElementById("conn-subtext").innerText = "Bitte trage die PS4 IP in den Einstellungen der Hauptseite ein.";
+        document.getElementById("conn-dot").className = "status-dot offline";
+      }
+    } catch(e) {
+      console.error(e);
+    }
+  }
+
+  async function checkConnection() {
+    try {
+      const res = await fetch("/api/ps4-status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ps4_ip: ps4Ip })
+      });
+      if (res.ok) {
+        const status = await res.json();
+        if (status.online && status.ftp) {
+          document.getElementById("conn-dot").className = "status-dot online";
+          document.getElementById("conn-text").innerText = "Verbindung hergestellt";
+          document.getElementById("conn-subtext").innerText = "GoldHEN FTP-Server antwortet.";
+          
+          loadCachedOrInit();
+        } else {
+          showOffline("PS4 ist offline oder GoldHEN FTP ist inaktiv (Port 2121)");
+        }
+      } else {
+        showOffline("Status-Prüfung fehlgeschlagen");
+      }
+    } catch(e) {
+      showOffline("Server nicht erreichbar");
+    }
+  }
+
+  function showScanTime(elementId, storageKey) {
+    const ts = sessionStorage.getItem(storageKey + "_ts");
+    if (ts && document.getElementById(elementId)) {
+      const d = new Date(parseInt(ts));
+      document.getElementById(elementId).innerText = `Zuletzt gescannt: ${d.toLocaleString("de-DE")}`;
+    }
+  }
+
+  function loadCachedOrInit() {
+    const cachedScan = sessionStorage.getItem("ps4_scanData");
+    if (cachedScan) {
+      scanData = JSON.parse(cachedScan);
+      renderPKGs();
+      renderMedia();
+      showScanTime("pkgs-scan-time", "ps4_scanData");
+      showScanTime("media-scan-time", "ps4_scanData");
+    }
+
+    const cachedSaves = sessionStorage.getItem("ps4_savesData");
+    if (cachedSaves) {
+      savesData = JSON.parse(cachedSaves);
+      renderSaves();
+      showScanTime("saves-scan-time", "ps4_savesData");
+    }
+
+    const cachedGames = sessionStorage.getItem("ps4_gamesData");
+    if (cachedGames) {
+      renderInstalledGames(JSON.parse(cachedGames));
+      showScanTime("games-scan-time", "ps4_gamesData");
+    } else {
+      fetchGames();
+    }
+  }
+
+  function fetchGames() {
+    const grid = document.getElementById("installed-games-grid");
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-state-icon">⏳</div><div class="empty-state-text" style="color:var(--text-muted);">Lade installierte Spiele...</div></div>`;
+
+    fetch("/api/ps4-storage-all", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ps4_ip: ps4Ip })
+    }).then(r => r.json()).then(storageData => {
+      sessionStorage.setItem("ps4_gamesData", JSON.stringify(storageData.installed_cusas));
+      sessionStorage.setItem("ps4_gamesData_ts", Date.now().toString());
+      renderInstalledGames(storageData.installed_cusas);
+      showScanTime("games-scan-time", "ps4_gamesData");
+    }).catch(e => {
+      console.error(e);
+      renderInstalledGames([]);
+    });
+  }
+
+  function showOffline(msg) {
+    document.getElementById("conn-dot").className = "status-dot offline";
+    document.getElementById("conn-text").innerText = "Verbindung fehlgeschlagen";
+    document.getElementById("conn-subtext").innerText = msg;
+    
+    // Empty states with errors
+    const errorHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">⚠️</div>
+        <div class="empty-state-text" style="color:var(--ps-red); font-weight:600;">Keine Verbindung zur PS4</div>
+        <p style="font-size:12px; color:var(--text-muted); margin-top:8px; max-width:400px; margin-inline:auto;">
+          Stelle sicher, dass deine PS4 eingeschaltet ist, die IP (${ps4Ip}) stimmt und GoldHEN FTP auf Port 2121 aktiv ist.
+        </p>
+      </div>
+    `;
+    document.getElementById("pkg-list-container").innerHTML = errorHTML;
+    document.getElementById("media-grid").innerHTML = errorHTML;
+    document.getElementById("saves-list-container").innerHTML = errorHTML;
+    document.getElementById("installed-games-grid").innerHTML = errorHTML;
+  }
+
+  function switchTab(tabId) {
+    document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-link').forEach(el => el.classList.remove('active'));
+    
+    document.getElementById(tabId).classList.add('active');
+    
+    // Find button to activate
+    const links = document.querySelectorAll('.tab-link');
+    if (tabId === 'pkgs-tab') links[0].classList.add('active');
+    if (tabId === 'media-tab') links[1].classList.add('active');
+    if (tabId === 'saves-tab') links[2].classList.add('active');
+    if (tabId === 'games-tab') links[3].classList.add('active');
+  }
+
+  function formatBytes(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  }
+
+  // Scan PKGs & Media
+  async function scanPS4() {
+    if (!ps4Ip) return;
+    showLoader("Scanne temporäre Daten und Medien...");
+    
+    try {
+      const res = await fetch("/api/cleanup/scan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ps4_ip: ps4Ip })
+      });
+      
+      hideLoader();
+      
+      if (res.ok) {
+        scanData = await res.json();
+        sessionStorage.setItem("ps4_scanData", JSON.stringify(scanData));
+        sessionStorage.setItem("ps4_scanData_ts", Date.now().toString());
+        renderPKGs();
+        renderMedia();
+        showScanTime("pkgs-scan-time", "ps4_scanData");
+        showScanTime("media-scan-time", "ps4_scanData");
+      } else {
+        const err = await res.text();
+        alert("Scan-Fehler: " + err);
+      }
+    } catch(e) {
+      hideLoader();
+      alert("Netzwerkfehler beim Scannen: " + e.message);
+    }
+  }
+
+  // Scan Saves
+  async function scanSaves() {
+    if (!ps4Ip) return;
+    showLoader("Scanne Spielstände...");
+    try {
+      const res = await fetch("/api/scan-saves", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ps4_ip: ps4Ip })
+      });
+      
+      hideLoader();
+      if (res.ok) {
+        const data = await res.json();
+        savesData = data.saves || [];
+        sessionStorage.setItem("ps4_savesData", JSON.stringify(savesData));
+        sessionStorage.setItem("ps4_savesData_ts", Date.now().toString());
+        renderSaves();
+        showScanTime("saves-scan-time", "ps4_savesData");
+      }
+    } catch(e) {
+      hideLoader();
+      console.error("Fehler beim Scannen der Saves:", e);
+    }
+  }
+
+  // Render PKGs
+  function renderPKGs() {
+    const container = document.getElementById("pkg-list-container");
+    const cleanAllBtn = document.getElementById("clean-all-pkgs");
+    
+    if (!scanData.pkgs || scanData.pkgs.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">✔</div>
+          <div class="empty-state-text" style="color:#22c55e;">Keine temporären PKG-Dateien gefunden</div>
+          <p style="font-size:12px; color:var(--text-muted); margin-top:8px;">Dein '/data/pkg/'-Ordner ist komplett sauber.</p>
+        </div>
+      `;
+      cleanAllBtn.style.display = "none";
+      return;
+    }
+    
+    cleanAllBtn.style.display = "inline-flex";
+    let totalSize = 0;
+    
+    let html = "";
+    scanData.pkgs.forEach(pkg => {
+      totalSize += pkg.size;
+      html += `
+        <div class="list-item">
+          <div class="list-item-info">
+            <span class="list-item-name">${pkg.name}</span>
+            <span class="list-item-path">${pkg.path}</span>
+          </div>
+          <div class="list-item-right">
+            <span class="list-item-size">${formatBytes(pkg.size)}</span>
+            <button class="api-btn btn-danger" onclick="deleteItems(['${pkg.path}'])">Löschen</button>
+          </div>
+        </div>
+      `;
+    });
+    
+    container.innerHTML = `
+      <div style="font-size: 13px; font-weight: 600; margin-bottom: 12px; color: var(--ps-teal);">
+        Gesamtgröße temporärer PKGs: ${formatBytes(totalSize)}
+      </div>
+      ${html}
+    `;
+  }
+
+  // Render Media (Screenshots & Videos)
+  function renderMedia() {
+    const grid = document.getElementById("media-grid");
+    grid.innerHTML = "";
+    
+    const mediaList = [];
+    if (scanData.screenshots) {
+      scanData.screenshots.forEach(s => mediaList.push({ ...s, type: 'image' }));
+    }
+    if (scanData.videos) {
+      scanData.videos.forEach(v => mediaList.push({ ...v, type: 'video' }));
+    }
+    
+    if (mediaList.length === 0) {
+      grid.innerHTML = `
+        <div class="empty-state" style="grid-column: 1 / -1;">
+          <div class="empty-state-icon">🖼️</div>
+          <div class="empty-state-text">Keine Screenshots oder Gameplay-Videos gefunden</div>
+          <p style="font-size:12px; color:var(--text-muted); margin-top:8px;">Mach erst Aufnahmen auf deiner Playstation!</p>
+        </div>
+      `;
+      return;
+    }
+    
+    // Sort by name or path descending (most recent generally last or first depending on Title ID)
+    mediaList.sort((a,b) => b.path.localeCompare(a.path));
+    
+    mediaList.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "cleanup-card";
+      
+      const streamUrl = `/api/cleanup/view-media?ps4_ip=${ps4Ip}&path=${encodeURIComponent(item.path)}`;
+      const downloadUrl = `${streamUrl}&download=true`;
+      
+      let previewHTML = "";
+      if (item.type === 'image') {
+        previewHTML = `<img class="cleanup-media-img" src="${streamUrl}" alt="Vorschau" loading="lazy">`;
+      } else {
+        // For video, we show a video icon/badge on top of a black background
+        previewHTML = `
+          <div style="position:absolute; top:0; left:0; width:100%; height:100%; display:flex; align-items:center; justify-content:center; background:#121720;">
+            <svg style="width:40px;height:40px;color:var(--ps-gold);opacity:0.8;" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+          </div>
+          <div class="cleanup-video-badge">Video Clip</div>
+        `;
+      }
+      
+      card.innerHTML = `
+        <div class="cleanup-media-wrapper" style="cursor:pointer;" onclick="openLightbox('${streamUrl}', '${item.type}')">
+          ${previewHTML}
+        </div>
+        <div class="cleanup-card-content">
+          <div>
+            <div class="cleanup-card-title">${item.name}</div>
+            <div class="cleanup-card-meta">${item.game} • ${formatBytes(item.size)}</div>
+          </div>
+          <div class="cleanup-actions">
+            <a class="api-btn" href="${downloadUrl}">Herunterladen</a>
+            <button class="api-btn btn-danger" onclick="deleteItems(['${item.path}'])">Löschen</button>
+          </div>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  // Render Saves
+  function renderSaves() {
+    const container = document.getElementById("saves-list-container");
+    container.innerHTML = "";
+    
+    if (savesData.length === 0) {
+      container.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-state-icon">💾</div>
+          <div class="empty-state-text">Keine Spielstände gefunden</div>
+          <p style="font-size:12px; color:var(--text-muted); margin-top:8px;">Konnte keine Profilordner auf der PS4 auslesen.</p>
+        </div>
+      `;
+      return;
+    }
+    
+    let html = "";
+    savesData.forEach(save => {
+      // Exclude USB saves from the delete menu to prevent accidents (they should be managed on PC side or via normal library backups)
+      if (save.is_usb) return;
+      
+      // Extract user folder ID
+      const userMatch = save.user.match(/Profil\s+([0-9a-fA-F]+)/);
+      const userFolder = userMatch ? userMatch[1] : "10000004";
+      const fullPath = `/user/home/${userFolder}/savedata/${save.cusa}`;
+      
+      html += `
+        <div class="list-item">
+          <div class="list-item-info">
+            <span class="list-item-name" style="font-weight:600;">${save.name}</span>
+            <span class="list-item-path">CUSA: ${save.cusa} • Profil: ${userFolder}</span>
+          </div>
+          <div class="list-item-right">
+            <span class="list-item-size" style="color:var(--text-muted); font-size:12px;">Letzte Änderung: ${save.date}</span>
+            <button class="api-btn btn-danger" onclick="deleteSavegame('${fullPath}', '${save.name}')">Löschen</button>
+          </div>
+        </div>
+      `;
+    });
+    
+    container.innerHTML = html || `
+      <div class="empty-state">
+        <div class="empty-state-icon">💾</div>
+        <div class="empty-state-text">Nur USB-Saves gefunden</div>
+        <p style="font-size:12px; color:var(--text-muted); margin-top:8px;">Löschen ist nur für interne PS4-Profilspielstände verfügbar.</p>
+      </div>
+    `;
+  }
+
+  // Delete Action
+  async function deleteItems(paths) {
+    if (!confirm(`Möchtest du diese ${paths.length} Datei(en) wirklich endgültig von der PS4 löschen?`)) return;
+    
+    showLoader("Lösche Datei(en) von der PS4...");
+    try {
+      const res = await fetch("/api/cleanup/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ps4_ip: ps4Ip, paths: paths })
+      });
+      hideLoader();
+      if (res.ok) {
+        const result = await res.json();
+        if (result.errors && result.errors.length > 0) {
+          alert("Einige Fehler sind aufgetreten:\n" + result.errors.join("\n"));
+        } else {
+          alert(`${result.deleted_count} Datei(en) erfolgreich gelöscht!`);
+        }
+        scanPS4();
+        scanSaves();
+      } else {
+        const err = await res.text();
+        alert("Löschen fehlgeschlagen: " + err);
+      }
+    } catch(e) {
+      hideLoader();
+      alert("Netzwerkfehler beim Löschen: " + e.message);
+    }
+  }
+
+  async function deleteSavegame(path, name) {
+    const val = prompt(`WARNUNG: Das Löschen eines Spielstands entfernt diesen permanent von deiner Konsole!\n\nWenn du sicher bist, tippe zur Bestätigung den Namen des Spiels ein:\n"${name}"`);
+    if (val !== name) {
+      if (val !== null) alert("Bestätigung nicht korrekt. Löschvorgang abgebrochen.");
+      return;
+    }
+    deleteItems([path]);
+  }
+
+  async function deleteAllPKGs() {
+    const paths = scanData.pkgs.map(p => p.path);
+    if (paths.length === 0) return;
+    deleteItems(paths);
+  }
+
+  // Lightbox
+  function openLightbox(url, type) {
+    const lightbox = document.getElementById("media-lightbox");
+    const img = document.getElementById("lightbox-img");
+    const video = document.getElementById("lightbox-video");
+    
+    img.style.display = "none";
+    video.style.display = "none";
+    
+    if (type === 'image') {
+      img.src = url;
+      img.style.display = "block";
+    } else {
+      video.src = url;
+      video.style.display = "block";
+      video.play().catch(e => {});
+    }
+    
+    lightbox.classList.add("open");
+  }
+
+  function closeLightbox() {
+    const lightbox = document.getElementById("media-lightbox");
+    const video = document.getElementById("lightbox-video");
+    video.pause();
+    lightbox.classList.remove("open");
+  }
+
+  // Loader UI helpers
+  function showLoader(text) {
+    document.getElementById("loader-text").innerText = text;
+    document.getElementById("loader-overlay").classList.add("active");
+  }
+
+  function hideLoader() {
+    document.getElementById("loader-overlay").classList.remove("active");
+  }
+
+  // Find local game details in ps4_sizes.js database
+  function findLocalGameByCusa(cusaId) {
+    if (!window.DATABASE || !DATABASE.folders) return null;
+    const cleanCusa = cusaId.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    for (const folder of DATABASE.folders) {
+      if (folder.files) {
+        for (const file of folder.files) {
+          if (file.name && file.name.toUpperCase().includes(cleanCusa)) {
+            return folder;
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function getCleanDisplayTitle(folderPath) {
+    const normalized = folderPath.replace(/\\/g, '/');
+    let name = normalized.includes('/') ? normalized.substring(normalized.lastIndexOf('/') + 1) : normalized;
+    if (name.toLowerCase().endsWith('.pkg')) {
+      name = name.substring(0, name.length - 4);
+    }
+    name = name.replace(/[-_]/g, ' ');
+    const idMatch = name.match(/(CUSA|SLES|SLUS|SCUS|NPUB|NPEB|UP|EP)\d{5}/i);
+    let titleIdSuffix = "";
+    if (idMatch) {
+      titleIdSuffix = ` (${idMatch[0].toUpperCase()})`;
+      name = name.replace(/(CUSA|SLES|SLUS|SCUS|NPUB|NPEB|UP|EP)\d{5}.*$/i, '');
+    }
+    name = name.trim();
+    if (titleIdSuffix) {
+      name = name + titleIdSuffix;
+    }
+    return name;
+  }
+
+  function getFileUrl(folderPath, relPath) {
+    // Absolute Windows-Pfade (z.B. E:\...) -> Server liefert via '/Laufwerk:/...' aus
+    const combined = folderPath.replace(/\\/g, '/') + '/' + (relPath || '').replace(/\\/g, '/');
+    if (/^[A-Za-z]:\//.test(combined)) {
+      const parts = combined.split('/');
+      return '/' + parts.map(p => encodeURIComponent(p)).join('/');
+    }
+    const folderParts = folderPath.split(/[\\/]/).map(part => encodeURIComponent(part));
+    const fileParts = (relPath||'').split(/[\\/]/).map(part => encodeURIComponent(part));
+    return `../${folderParts.join('/')}/${fileParts.join('/')}`;
+  }
+
+  function findCoverUrl(folder) {
+    if (!folder.files) return null;
+    const filesArray = Array.isArray(folder.files) ? folder.files : [folder.files];
+    const imgExtensions = ['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.jfif'];
+    const images = filesArray.filter(file => {
+      if (!file || !file.name) return false;
+      const ext = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
+      return imgExtensions.includes(ext);
+    });
+    if (images.length === 0) return null;
+    const parentFolder = folder.parent;
+    const isThemesFolder = parentFolder && (
+      parentFolder.toLowerCase() === 'themes' ||
+      parentFolder.toLowerCase() === 'designs' ||
+      parentFolder.toLowerCase() === 'teams'
+    );
+    let searchFolder = folder.folder;
+    if (isThemesFolder) {
+      searchFolder = parentFolder;
+    } else if (folder.folder.toLowerCase().endsWith('.pkg')) {
+      const idx = folder.folder.lastIndexOf('/');
+      if (idx !== -1) {
+        searchFolder = folder.folder.substring(0, idx);
+      }
+    }
+    const priorityKeywords = ['cover', 'folder', 'poster', 'icon0', 'pic1', 'pic0', 'bg', 'screenshot', 'wallpaper'];
+    for (const keyword of priorityKeywords) {
+      const found = images.find(img => img.name.toLowerCase().includes(keyword));
+      if (found) {
+        return getFileUrl(searchFolder, found.relPath);
+      }
+    }
+    return getFileUrl(searchFolder, images[0].relPath);
+  }
+
+  // Render Installed Games List
+  function renderInstalledGames(cusasList) {
+    const grid = document.getElementById("installed-games-grid");
+    grid.innerHTML = "";
+    
+    const installedCusas = cusasList || [];
+    if (installedCusas.length === 0) {
+      grid.innerHTML = `
+        <div class="empty-state" style="grid-column: 1 / -1;">
+          <div class="empty-state-icon">🎮</div>
+          <div class="empty-state-text">Keine installierten Spiele gefunden</div>
+          <p style="font-size:12px; color:var(--text-muted); margin-top:8px;">Konnte keine CUSA-Verzeichnisse auslesen oder Konsole ist offline.</p>
+        </div>
+      `;
+      return;
+    }
+    
+    const games = installedCusas.map(item => {
+      if (typeof item === 'object') {
+        return { cusa: item.cusa, name: item.name || item.cusa, cover: item.cover || "" };
+      }
+      const local = findLocalGameByCusa(item);
+      let name = item;
+      let cover = "";
+      if (local) {
+        name = getCleanDisplayTitle(local.folder);
+        const coverUrl = findCoverUrl(local);
+        if (coverUrl) {
+          cover = coverUrl;
+        }
+      }
+      return { cusa: item, name, cover };
+    });
+    
+    games.sort((a,b) => a.name.localeCompare(b.name));
+    const gamesToFetch = [];
+    
+    games.forEach(item => {
+      const card = document.createElement("div");
+      card.className = "cleanup-card";
+      
+      let previewHTML = "";
+      if (item.cover) {
+        previewHTML = `<img class="cleanup-media-img" style="object-fit: contain; padding: 8px;" src="${item.cover}" alt="Cover" loading="lazy">`;
+      } else {
+        previewHTML = `
+          <div style="position:absolute; top:0; left:0; width:100%; height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; background:#121720; border-bottom: 1px solid var(--line);">
+            <div style="font-size: 28px; margin-bottom: 8px;">🎮</div>
+            <div style="font-size: 11px; font-weight:700; color:var(--text-muted); text-transform:uppercase;">${item.cusa}</div>
+          </div>
+        `;
+        gamesToFetch.push(item);
+      }
+      
+      card.innerHTML = `
+        <div id="cover-${item.cusa}" class="cleanup-media-wrapper" style="padding-top: 100%; background: #080b10;">
+          ${previewHTML}
+        </div>
+        <div class="cleanup-card-content">
+          <div>
+            <div id="title-${item.cusa}" class="cleanup-card-title">${item.name}</div>
+            <div class="cleanup-card-meta">${item.cusa} • Installiert</div>
+          </div>
+          <div class="cleanup-actions">
+            <button class="api-btn btn-danger" style="width: 100%;" onclick="uninstallGame('${item.cusa}', '${item.name}')">Deinstallieren</button>
+          </div>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+    
+    if (gamesToFetch.length > 0) {
+      fetchMissingMetaQueue(gamesToFetch);
+    }
+  }
+
+  async function fetchMissingMetaQueue(gamesToFetch) {
+    for (const item of gamesToFetch) {
+      if (!ps4Ip) break;
+      try {
+        const res = await fetch(`/api/ps4-game-meta?cusa=${item.cusa}&ip=${ps4Ip}`);
+        if (res.ok) {
+          const meta = await res.json();
+          if (meta.name && meta.name !== item.cusa && meta.name !== "Unbekannt") {
+             const titleEl = document.getElementById(`title-${item.cusa}`);
+             if (titleEl) titleEl.innerText = meta.name;
+          }
+          if (meta.cover) {
+             const wrapper = document.getElementById(`cover-${item.cusa}`);
+             if (wrapper) {
+                wrapper.innerHTML = `<img class="cleanup-media-img" style="object-fit: contain; padding: 8px;" src="${meta.cover}" alt="Cover" loading="lazy">`;
+             }
+          }
+          // Update cached data so we don't re-fetch on reload
+          const cachedGames = JSON.parse(sessionStorage.getItem("ps4_gamesData") || "[]");
+          const idx = cachedGames.findIndex(g => g.cusa === item.cusa || g === item.cusa);
+          if (idx !== -1) {
+             if (typeof cachedGames[idx] === 'string') {
+               cachedGames[idx] = { cusa: item.cusa, name: meta.name, cover: meta.cover };
+             } else {
+               cachedGames[idx].name = meta.name;
+               cachedGames[idx].cover = meta.cover;
+             }
+             sessionStorage.setItem("ps4_gamesData", JSON.stringify(cachedGames));
+          }
+        }
+      } catch(e) {
+         console.error("Meta fetch error for " + item.cusa, e);
+      }
+    }
+  }
+
+  // Uninstall Game via Remote PKG Installer API
+  async function uninstallGame(cusa, name) {
+    if (!confirm(`Möchtest du das Spiel "${name}" (${cusa}) wirklich endgültig von der PS4 deinstallieren?\nDies löscht alle Spieldaten und DLCs!`)) {
+      return;
+    }
+    
+    showLoader(`Deinstalliere ${name}...`);
+    try {
+      const res = await fetch("/api/uninstall-game", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ps4_ip: ps4Ip, title_id: cusa })
+      });
+      hideLoader();
+      if (res.ok) {
+        alert(`Deinstallationsbefehl für "${name}" erfolgreich gesendet!`);
+        checkConnection(); // Refresh list
+      } else {
+        const err = await res.json();
+        let errorMsg = err.error || "Unbekannter Fehler";
+        
+        if (errorMsg.includes("timed out") || errorMsg.includes("refused")) {
+            alert(`⚠️ DEINSTALLATION FEHLGESCHLAGEN ⚠️\n\nDer Server konnte die PS4 nicht erreichen (Timeout/Verweigerung).\n\nLÖSUNG:\nDu musst zwingend die App "Remote Package Installer" auf deiner PS4 starten und geöffnet lassen, damit dieser Befehl funktioniert!`);
+        } else {
+            alert("Fehler bei der Deinstallation: " + errorMsg);
+        }
+      }
+    } catch(e) {
+      hideLoader();
+      alert("Netzwerkfehler: " + e.message);
+    }
+  }
+</script>
+
+</body>
+</html>
